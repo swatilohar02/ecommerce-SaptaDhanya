@@ -1,0 +1,242 @@
+import { useEffect, useState } from "react";
+import Sidebar from "../../partials/Sidebar";
+import Header from "../../partials/Header";
+import type { Store } from "../types/Store";
+import { httpGet, httpDelete } from "../../services/http.service";
+
+const StoreManagement = () => {
+  const [stores, setStores] = useState<Store[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const [searchTerm, setSearchTerm] = useState("");
+  const [popupMessage, setPopupMessage] = useState("");
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(5);
+
+
+  const showPopup = (msg: string) => {
+    setPopupMessage(msg);
+    setTimeout(() => setPopupMessage(""), 2000);
+  };
+
+  const fetchStores = async () => {
+    try {
+      setLoading(true);
+      const res = await httpGet("/stores");
+      setStores(Array.isArray(res?.data?.data) ? res.data.data : []);
+    } catch (err) {
+      console.error("Failed to fetch stores", err);
+      setStores([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchStores();
+  }, []);
+
+  useEffect(() => {
+  setCurrentPage(1);
+}, [searchTerm]);
+
+useEffect(() => {
+  setCurrentPage(1);
+}, [itemsPerPage, searchTerm]);
+
+  const filteredStores = stores.filter(s =>
+    s.StoreName.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const totalPages = Math.ceil(filteredStores.length / itemsPerPage);
+
+const paginatedStores = filteredStores.slice(
+  (currentPage - 1) * itemsPerPage,
+  currentPage * itemsPerPage
+);
+
+  const formatAddress = (s: Store) =>
+    `${s.FlatHouseNoBuilding || ""}, ${s.AreaStreetSectorVillage || ""}, ${
+      s.Landmark || ""
+    }, ${s.TownCity || ""} - ${s.State || ""}`;
+
+  return (
+    <div className="flex h-screen overflow-hidden">
+      <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
+
+      <div className="relative flex flex-col flex-1 overflow-y-auto">
+        <Header sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
+
+        
+        <main className="grow bg-gray-50 dark:bg-gray-900">
+  {/* <div className="px-6 sm:px-6 lg:px-8 py-4 w-full max-w-9xl mx-auto"> */}
+   {/* <div className="sticky top-16 z-30
+             before:absolute before:inset-0
+             before:backdrop-blur-md
+             before:bg-white/90 dark:before:bg-gray-900/90
+             before:-z-10"> */}
+  <div className="flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 px-6 py-4 mt-4 mr-6 ml-6 ">
+    <h1 className="text-xl md:text-2xl text-white dark:text-gray-100 font-bold ">
+              Store Management
+            </h1>
+
+            <input
+              type="text"
+              placeholder="🔍 Search Store"
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              className="border rounded px-3 py-2 w-60 h-9
+                 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"/>
+    
+
+    {/* Floating Add Button */}
+            <button
+            //   onClick={() => openModal()}
+              className="fixed bottom-6 right-6 bg-green-700 hover:bg-green-800 text-white 
+                         w-10 h-10 text-2xl font-bold rounded 
+                         shadow-lg flex items-center justify-center z-50"
+            >
+              +
+            </button>
+          </div>
+
+          {/* TABLE CARD */}
+           <div className="bg-white dark:bg-gray-800 shadow-xs rounded-xl p-5 mt-4 ml-6 mr-6 mb-6">
+            <div className="overflow-x-auto">
+              <table className="table-auto w-full">
+                 <thead className="text-xs font-semibold uppercase text-gray-600 dark:text-gray-500 bg-gray-200 dark:bg-gray-700/50">
+                  <tr>
+                    <th className="p-2 text-center">#</th>
+
+                    <th className="p-2 text-left">Store Name</th>
+                    <th className="p-2 text-left">Store Type</th>
+                    <th className="p-2 text-left">Owned By</th>
+                    <th className="p-2 text-left">Store Code</th>
+                    <th className="p-2 text-center">Address</th>
+                    <th className="p-2 text-left">Description</th>
+                    <th className="p-2 text-center">Actions</th>
+                  </tr>
+                </thead>
+
+                <tbody className="text-sm divide-y">
+                  {loading ? (
+                    <tr>
+                      <td colSpan={7} className="p-4 text-center" />
+                    </tr>
+                  ) : filteredStores.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="p-4 text-center">
+                        No stores found
+                      </td>
+                    </tr>
+                  ) : (
+                   paginatedStores.map((store, index) => (
+                      
+                      <tr key={store.StoreID}>
+                        <td className="p-2 text-center font-medium">
+  {(currentPage - 1) * itemsPerPage + index + 1}
+</td>
+
+                        <td className="p-2 font-medium">
+                          {store.StoreName}
+                        </td>
+                        <td className="p-2">{store.StoreType}</td>
+                        <td className="p-2">{store.OwnedBy}</td>
+                        <td className="p-2">{store.StoreCode}</td>
+                        <td className="p-2 max-w-md">
+                          {formatAddress(store)}
+                        </td>
+                        <td className="p-2">
+                          {store.Description || "-"}
+                        </td>
+
+                        <td className="p-2 text-center">
+                          <div className="flex justify-center gap-2">
+                            <button
+                              className="text-green-600 hover:scale-110"
+                              title="Add Product"
+                            >
+                              ➕
+                            </button>
+                            <button
+                              className="text-yellow-600 hover:scale-110"
+                              title="Edit"
+                            >
+                              ✏️
+                            </button>
+                            <button
+                              className="text-blue-600 hover:scale-110"
+                              title="View"
+                            >
+                              👁️
+                            </button>
+                            <button
+                              className="text-red-600 hover:scale-110"
+                              title="Delete"
+                              onClick={async () => {
+                                await httpDelete(`/stores/${store.StoreID}`);
+                                showPopup("Store deleted");
+                                fetchStores();
+                              }}
+                            >
+                              🗑️
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        {totalPages >= 1 && (
+
+  <div className="flex justify-between items-center px-6 pb-6">
+    <span className="text-sm text-gray-600 dark:text-gray-400">
+      Page {currentPage} of {totalPages}
+    </span>
+
+    <div className="flex gap-2">
+      <button
+        disabled={currentPage === 1}
+        onClick={() => setCurrentPage(p => p - 1)}
+        className={`px-3 py-1 rounded ${
+          currentPage === 1
+            ? "bg-gray-300 cursor-not-allowed"
+            : "bg-green-600 text-white hover:bg-green-700"
+        }`}
+      >
+        Prev
+      </button>
+
+      <button
+        disabled={currentPage === totalPages}
+        onClick={() => setCurrentPage(p => p + 1)}
+        className={`px-3 py-1 rounded ${
+          currentPage === totalPages
+            ? "bg-gray-300 cursor-not-allowed"
+            : "bg-green-600 text-white hover:bg-green-700"
+        }`}
+      >
+        Next
+      </button>
+    </div>
+  </div>
+)}
+
+          {popupMessage && (
+            <div className="fixed bottom-5 left-1/2 -translate-x-1/2 bg-green-500 text-white px-4 py-2 rounded shadow">
+              {popupMessage}
+            </div>
+          )}
+          {/* </div> */}
+        </main>
+      </div>
+    </div>
+  );
+};
+
+export default StoreManagement;

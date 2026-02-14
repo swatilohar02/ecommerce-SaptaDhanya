@@ -1,0 +1,333 @@
+/* ==============================
+   PRODUCT DETAIL & CARD STYLES
+   ============================== */
+
+/* ----- Product Detail Container ----- */
+.product-detail-container {
+  padding: 20px;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* ----- Breadcrumb ----- */
+.breadcrumb {
+  /* position: absolute; */
+  top: 120px;
+  left: 25px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #888;
+}
+
+/* Home link */
+.breadcrumb-home {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: #777;
+  font-weight: 500;
+  font-family:'Trebuchet MS', 'Lucida Sans Unicode', 'Lucida Grande', 'Lucida Sans', Arial, sans-serif;
+  font-size: 15px;
+  transition: color 0.2s ease;
+}
+
+.breadcrumb-home:hover {
+  color: #2e7d32; /* soft green */
+}
+
+/* Separator */
+.breadcrumb-separator {
+  color: #aaa;
+}
+
+/* Current page */
+.breadcrumb-current {
+  color: green;
+  font-weight: 500;
+  font-family:'Trebuchet MS', 'Lucida Sans Unicode', 'Lucida Grande', 'Lucida Sans', Arial, sans-serif;
+  font-size: 15px;
+}
+
+/* ----- Product Detail Wrapper ----- */
+.product-detail-wrapper {
+  display: flex;
+  /*gap: px; reduced from 40px for less horizontal space*/
+  margin-top: 30px; /* reduced from 60px for less top spacing */
+  flex-wrap: wrap;
+}
+
+/* ----- Image Section ----- */
+.image-section {
+  flex: 1;
+  min-width: 100px;
+  text-align: center;
+}
+.main-image img {
+  width: 90%;
+  max-width: 320px;
+  max-height: 320px;
+  border-radius: 8px;
+  object-fit: contain;
+}
+.thumbnails {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+.thumbnails img {
+  width: 60px;
+  height: 60px;
+  object-fit: cover;
+  cursor: pointer;
+  border: 2px solid transparent;
+  border-radius: 6px;
+}
+.thumbnails img.active {
+  border-color: #28a745;
+}
+
+/* ----- Info Section ----- */
+.info-section {
+  flex: 1;
+  min-width: 300px;
+}
+.info-section h1 {
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+.brand {
+  font-size: 16px;
+  color: #555;
+}
+.description {
+  margin: 16px 0;
+  line-height: 1.5;
+}
+
+/* ----- PRODUCT DETAIL PAGE PRICES ----- */
+.pd-price-row {
+  display: flex;
+  align-items: center;
+  gap: 8px; /* smaller gap */
+  margin: 0 0 15px 0; /* remove extra margin */
+  font-size: 18px;
+}
+.pd-offer-price {
+  font-size: 16px;
+  font-weight: 700;
+  color: #28a745;
+  margin: 0;
+}
+.pd-original-price {
+  font-size: 14px;
+  text-decoration: line-through;
+  color: #999;
+  margin: 0;
+}
+.pd-discount {
+  font-size: 13px;
+  color: red;
+  font-weight: bold;
+  margin: 0;
+}
+
+/* ----- Unified Quantity Pill Selector ----- */
+.quantity-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid #d1d1d1; /* Single outer border */
+  border-radius: 12px;       /* Soft rounded corners like your image */
+  background-color: #fff;
+  height: 34px;
+  padding: 0 8px;
+  min-width: 90px;
+  margin-top: 5px;
+  margin-bottom: 25px;
+}
+
+.quantity-control button {
+  background: transparent;   /* No button background */
+  border: none;              /* NO BORDERS on buttons */
+  width: 28px;
+  height: 100%;
+  cursor: pointer;
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: #333;
+  transition: opacity 0.2s;
+}
+
+.quantity-control button:hover:not(:disabled) {
+  color: #28a745;
+  opacity: 0.6;
+}
+
+.quantity-control button:disabled {
+  color: #ccc;
+  cursor: not-allowed;
+}
+
+.quantity-control span {
+  width: 30px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 700;
+  color: #000;
+  background: transparent;
+  border: none; /* Removed internal borders for the pill look */
+  line-height: 1;
+}
+
+/* ----- Actions Buttons ----- */
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.pdadd-cart-btn, .pdbuy-now-btn {
+  flex: 1;
+  padding: 9px 0;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+.add-cart-btn {
+  background: #f3d067;
+  color: #000;
+}
+.add-cart-btn:hover {
+  background: #e0a800;
+}
+.buy-now-btn {
+  background: #28a745;
+  color: #fff;
+}
+.buy-now-btn:hover {
+  background: #218838;
+}
+
+/* ----- Cart Count ----- */
+.cart-count {
+  font-size: 14px;
+  color: #555;
+  margin-top: 4px;
+}
+
+/* ----- Reviews ----- */
+.reviews-section {
+  margin-top: 40px;
+}
+
+.reviews-section h2 {
+  font-size: 24px;
+  font-weight: 600;
+  margin-bottom: 20px;
+}
+
+/* Grid layout */
+.reviews-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
+}
+
+/* Review Card */
+.review-card {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 18px 20px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.review-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+}
+
+/* Header */
+.review-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+
+.review-name {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+
+/* Stars */
+.review-stars {
+  color: #f5a623;
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+/* Date */
+.review-date {
+  font-size: 12px;
+  color: #888;
+  white-space: nowrap;
+}
+
+/* Review text */
+.review-text {
+  font-size: 14px;
+  color: #444;
+  line-height: 1.5;
+  margin-top: 8px;
+}
+
+/* ===== PRODUCTS CARDS (HOME PAGE) ===== */
+.card-price {
+  display: flex;
+  align-items: center;
+  gap: 6px; /* reduced space between offer & original price */
+  margin: 0;
+  font-size: 16px;
+}
+.card-offer-price {
+  font-size: 16px;
+  font-weight: 700;
+  color: #28a745;
+  margin: 0;
+}
+.card-original-price {
+  font-size: 14px;
+  text-decoration: line-through;
+  color: #999;
+  margin-left: 3px;
+}
+.card-discount {
+  margin-top: 5px;
+  margin-bottom: 5px;
+  font-size: 13px;
+  color: red;
+  font-weight: bold;
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  .product-detail-wrapper {
+    flex-direction: column;
+    gap: 15px;
+  }
+  .image-section {
+    flex: 1;
+  }
+}
