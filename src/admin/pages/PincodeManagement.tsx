@@ -337,15 +337,4 @@ const paginatedPincodes = filteredPincodes.slice(
 };
 
 export default PincodeManagement;
- 
-
-
-
-
-
-
-
-
-
-
-
+// hii
