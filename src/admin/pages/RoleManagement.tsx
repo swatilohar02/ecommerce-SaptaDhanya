@@ -30,7 +30,7 @@ const RoleManagement = () => {
   const [searchTerm, setSearchTerm] = useState("");
 
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [itemsPerPage, setItemsPerPage] = useState(7);
   const [popupMessage, setPopupMessage] = useState("");
   const showPopup = (msg: string) => {
     setPopupMessage(msg);
@@ -201,7 +201,7 @@ const paginatedRoles = filteredRoles.slice(
             </div>
           </div>
 
-  {totalPages >= 1 && (
+  {totalPages > 1 && (
 
   <div className="flex justify-between items-center px-6 pb-6">
     <span className="text-sm text-gray-600 dark:text-gray-400">

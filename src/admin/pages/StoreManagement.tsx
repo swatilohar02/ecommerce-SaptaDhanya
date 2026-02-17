@@ -3,6 +3,8 @@ import Sidebar from "../../partials/Sidebar";
 import Header from "../../partials/Header";
 import type { Store } from "../types/Store";
 import { httpGet, httpDelete } from "../../services/http.service";
+import { useNavigate } from "react-router-dom";
+
 
 const StoreManagement = () => {
   const [stores, setStores] = useState<Store[]>([]);
@@ -11,10 +13,11 @@ const StoreManagement = () => {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [popupMessage, setPopupMessage] = useState("");
+  const [deleteStoreId, setDeleteStoreId] = useState<number | null>(null);
 
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(5);
-
+  const [itemsPerPage, setItemsPerPage] = useState(6);
+  const navigate = useNavigate();
 
   const showPopup = (msg: string) => {
     setPopupMessage(msg);
@@ -33,6 +36,21 @@ const StoreManagement = () => {
       setLoading(false);
     }
   };
+
+  const confirmDeleteStore = async () => {
+  if (!deleteStoreId) return;
+
+  try {
+    await httpDelete(`/stores/${deleteStoreId}`);
+    showPopup("Store deleted successfully");
+    fetchStores();
+  } catch (error) {
+    console.error("Delete failed", error);
+  } finally {
+    setDeleteStoreId(null);
+  }
+};
+
 
   useEffect(() => {
     fetchStores();
@@ -93,7 +111,7 @@ const paginatedStores = filteredStores.slice(
 
     {/* Floating Add Button */}
             <button
-            //   onClick={() => openModal()}
+            onClick={() => navigate("/store/add")}
               className="fixed bottom-6 right-6 bg-green-700 hover:bg-green-800 text-white 
                          w-10 h-10 text-2xl font-bold rounded 
                          shadow-lg flex items-center justify-center z-50"
@@ -155,34 +173,32 @@ const paginatedStores = filteredStores.slice(
                         <td className="p-2 text-center">
                           <div className="flex justify-center gap-2">
                             <button
-                              className="text-green-600 hover:scale-110"
+                              className="text-green-600 hover:scale-120"
                               title="Add Product"
                             >
-                              ➕
+                              🛒
                             </button>
                             <button
-                              className="text-yellow-600 hover:scale-110"
+                              className="text-yellow-600 hover:scale-120"
                               title="Edit"
+                              onClick={() => navigate(`/store/edit/${store.StoreID}`)}
                             >
                               ✏️
                             </button>
                             <button
-                              className="text-blue-600 hover:scale-110"
-                              title="View"
+                              className="text-blue-600 hover:scale-120"
+                              title="user"
                             >
-                              👁️
+                              👤
                             </button>
                             <button
-                              className="text-red-600 hover:scale-110"
-                              title="Delete"
-                              onClick={async () => {
-                                await httpDelete(`/stores/${store.StoreID}`);
-                                showPopup("Store deleted");
-                                fetchStores();
-                              }}
-                            >
-                              🗑️
-                            </button>
+  className="text-red-600 hover:scale-120"
+  title="Delete"
+  onClick={() => setDeleteStoreId(store.StoreID)}
+>
+  🗑️
+</button>
+
                           </div>
                         </td>
                       </tr>
@@ -192,7 +208,7 @@ const paginatedStores = filteredStores.slice(
               </table>
             </div>
           </div>
-        {totalPages >= 1 && (
+        {totalPages > 1 && (
 
   <div className="flex justify-between items-center px-6 pb-6">
     <span className="text-sm text-gray-600 dark:text-gray-400">
@@ -223,6 +239,35 @@ const paginatedStores = filteredStores.slice(
       >
         Next
       </button>
+    </div>
+  </div>
+)}
+  {deleteStoreId && (
+  <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-[1000]">
+    <div className="bg-white dark:bg-gray-800 rounded-xl w-96 p-4">
+      <h3 className="text-lg text-white bg-green-700 h-8 text-center font-semibold mb-4">
+        Confirm Delete
+      </h3>
+
+      <p className="mb-4">
+        Are you sure you want to delete this store?
+      </p>
+
+      <div className="flex justify-end gap-2">
+        <button
+          className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded"
+          onClick={() => setDeleteStoreId(null)}
+        >
+          Cancel
+        </button>
+
+        <button
+          className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded"
+          onClick={confirmDeleteStore}
+        >
+          Delete
+        </button>
+      </div>
     </div>
   </div>
 )}

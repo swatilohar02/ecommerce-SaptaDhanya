@@ -1,4 +1,4 @@
-/* ================= PROFILEPAGE.CSS - MINIMAL & ORGANIZED ================= */
+/* ================= PROFILEPAGE.CSS ================= */
 
 /* WRAPPER & LAYOUT */
 .profile-page-wrapper .profile-wrapper {
@@ -93,15 +93,16 @@
 .profile-page-wrapper .primary-btn:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 4px 8px rgba(22,61,51,0.2); }
 .profile-page-wrapper .save-changes-btn, .profile-page-wrapper .add-address-btn { width: 100%; margin-top: 10px; }
 
-/* MODAL */
+/* MODAL - FULLY MOBILE RESPONSIVE */
 .profile-page-wrapper .modal-backdrop {
   position: fixed; top: 0; left: 0; width: 100%; height: 100%;
   background: rgba(0,0,0,0.6); display: flex; justify-content: center; align-items: center;
-  z-index: 999999; padding: 20px; box-sizing: border-box;
+  z-index: 999999; padding: 15px; box-sizing: border-box;
 }
 .profile-page-wrapper .modal-content {
   background: white; padding: 25px; border-radius: 15px; width: 100%;
   max-width: 500px; max-height: 90vh; overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+  -webkit-overflow-scrolling: touch;
 }
 .profile-page-wrapper .modal-title {
   color: #163d33; border-bottom: 2px solid #163d33; padding-bottom: 8px;
@@ -112,30 +113,33 @@
   font-size: 12px; font-weight: bold; display: block; margin-bottom: 6px; color: #333;
 }
 .profile-page-wrapper .modal-input, .profile-page-wrapper .modal-select {
-  width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid #ddd;
-  box-sizing: border-box; font-size: 14px;
+  width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #ddd;
+  box-sizing: border-box; font-size: 16px; /* Better for mobile inputs */
 }
 .profile-page-wrapper .modal-input:focus, .profile-page-wrapper .modal-select:focus {
   outline: none; border-color: #163d33; box-shadow: 0 0 0 3px rgba(22,61,51,0.1);
 }
 .profile-page-wrapper .modal-input-readonly {
-  width: 100%; padding: 10px 12px; background: #f4f4f4;
-  border: 1px solid #ccc; cursor: not-allowed; border-radius: 6px; font-size: 14px; color: #666;
+  width: 100%; padding: 12px; background: #f4f4f4;
+  border: 1px solid #ccc; cursor: not-allowed; border-radius: 8px; font-size: 14px; color: #666;
 }
 .profile-page-wrapper .modal-checkbox-container {
-  display: flex; align-items: center; gap: 10px; margin-top: 15px;
+  display: flex; align-items: center; gap: 10px; margin: 15px 0; flex-wrap: wrap;
 }
-.profile-page-wrapper .modal-checkbox { margin: 0; width: 16px; height: 16px; cursor: pointer; }
-.profile-page-wrapper .modal-checkbox-label { font-size: 13px; color: #333; cursor: pointer; }
-.profile-page-wrapper .modal-actions { display: flex; gap: 15px; margin-top: 25px; }
+.profile-page-wrapper .modal-checkbox { width: 20px; height: 20px; cursor: pointer; }
+.profile-page-wrapper .modal-checkbox-label { font-size: 14px; color: #333; cursor: pointer; }
+.profile-page-wrapper .modal-actions { 
+  display: flex; gap: 15px; margin-top: 25px; 
+  flex-direction: row; /* Default row direction */
+}
 .profile-page-wrapper .modal-save-btn {
-  flex: 1; background: #163d33; color: white; border: none; padding: 12px;
-  border-radius: 8px; font-weight: bold; font-size: 14px; cursor: pointer;
+  flex: 1; background: #163d33; color: white; border: none; padding: 14px;
+  border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer;
 }
 .profile-page-wrapper .modal-save-btn:hover { background: #102a24; }
 .profile-page-wrapper .modal-cancel-btn {
-  flex: 1; padding: 12px; background: none; border: 1.5px solid #163d33; border-radius: 8px;
-  cursor: pointer; font-size: 14px; color: #163d33; font-weight: bold;
+  flex: 1; padding: 14px; background: none; border: 1.5px solid #163d33; border-radius: 8px;
+  cursor: pointer; font-size: 16px; color: #163d33; font-weight: bold;
 }
 .profile-page-wrapper .modal-cancel-btn:hover { background: #f0f0f0; }
 
@@ -151,84 +155,42 @@
 
 /* ORDERS SECTION */
 .profile-page-wrapper .orders-container { 
-  width: 100%; 
-  max-width: 1000px; 
-  margin: 0 auto; 
+  width: 100%; max-width: 1000px; margin: 0 auto; 
 }
 .profile-page-wrapper .unified-search-container {
   display: flex; align-items: center; gap: 10px; margin-bottom: 25px;
   background: white; padding: 8px 15px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08);
-  outline: none; /* Remove outline from container */
-  border: none; /* Remove border from container */
+  outline: none; border: none;
 }
-.profile-page-wrapper .unified-search-container:focus,
-.profile-page-wrapper .unified-search-container:focus-within {
-  outline: none; /* Remove outline when any child is focused */
-  border: none; /* Remove border when any child is focused */
-  box-shadow: 0 4px 15px rgba(0,0,0,0.08); /* Keep same shadow, no blue */
-}
+.profile-page-wrapper .unified-search-container:focus-within { outline: none; border: none; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
 .profile-page-wrapper .search-main-group {
   flex: 1; display: flex; align-items: center; border-right: 1px solid #eee; padding-right: 15px; gap: 10px;
-  outline: none;
-}
-.profile-page-wrapper .search-main-group:focus,
-.profile-page-wrapper .search-main-group:focus-within {
-  outline: none;
 }
 .profile-page-wrapper .search-input-field {
   flex: 1; border: none; padding: 10px; font-size: 14px; background: transparent;
-  outline: none; /* Remove default blue outline */
-  -webkit-appearance: none; /* Remove default styling on iOS */
-  -moz-appearance: none; /* Remove default styling on Firefox */
-  appearance: none; /* Remove default styling */
+  outline: none; -webkit-appearance: none; -moz-appearance: none; appearance: none;
 }
-.profile-page-wrapper .search-input-field:focus {
-  outline: none; /* Ensures no outline on focus */
-  border: none; /* Ensures no border on focus */
-  box-shadow: none; /* Remove any shadow */
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  appearance: none;
-}
-.profile-page-wrapper .search-input-field::-moz-focus-inner {
-  border: 0; /* Remove focus border in Firefox */
-}
+.profile-page-wrapper .search-input-field:focus { outline: none; border: none; box-shadow: none; }
 .profile-page-wrapper .green-search-btn {
   background: #163d33; color: white; border: none; padding: 8px 20px;
   border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer;
-  outline: none; /* Remove outline from button */
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  appearance: none;
+  outline: none; -webkit-appearance: none; -moz-appearance: none; appearance: none;
 }
-.profile-page-wrapper .green-search-btn:focus {
-  outline: none; /* Remove outline on focus */
-  border: none; /* Remove border on focus */
-  box-shadow: none; /* Remove any shadow */
-}
-.profile-page-wrapper .green-search-btn::-moz-focus-inner {
-  border: 0; /* Remove focus border in Firefox */
-}
+.profile-page-wrapper .green-search-btn:focus { outline: none; border: none; box-shadow: none; }
 .profile-page-wrapper .filter-group-inline { display: flex; gap: 10px; }
 .profile-page-wrapper .styled-filter-dropdown {
   padding: 8px 10px; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 13px;
   background: #f9f9f9; color: #163d33; cursor: pointer; min-width: 110px;
-  outline: none;
-  transition: all 0.2s ease;
+  outline: none; transition: all 0.2s ease;
 }
-.profile-page-wrapper .styled-filter-dropdown:hover {
-  border-color: #163d33;
-}
+.profile-page-wrapper .styled-filter-dropdown:hover { border-color: #163d33; }
 .profile-page-wrapper .styled-filter-dropdown:focus {
-  border-color: #163d33;
-  outline: none;
-  box-shadow: 0 0 0 2px rgba(22,61,51,0.1);
+  border-color: #163d33; outline: none; box-shadow: 0 0 0 2px rgba(22,61,51,0.1);
 }
 
-/* ORDER LIST - INCREASED WIDTH */
+/* ORDER LIST */
 .profile-page-wrapper .order-list-item {
-  background: white; padding: 25px; border-top: 1px solid #e0e0e0;
-  width: 100%;
+  background: white; padding: 25px; border-top: 1px solid #e0e0e0; width: 100%;
 }
 .profile-page-wrapper .order-list-header {
   display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;
@@ -240,25 +202,17 @@
   font-size: 13px; font-weight: bold; text-transform: uppercase;
 }
 .profile-page-wrapper .order-list-content {
-  display: flex; justify-content: space-between; align-items: flex-end;
-  gap: 20px;
+  display: flex; justify-content: space-between; align-items: flex-end; gap: 20px;
 }
-.profile-page-wrapper .order-list-details { 
-  flex: 1; 
-  max-width: 75%;
-}
+.profile-page-wrapper .order-list-details { flex: 1; max-width: 75%; }
 .profile-page-wrapper .order-list-price {
   font-weight: bold; font-size: 18px; color: #333; margin-bottom: 10px;
 }
 .profile-page-wrapper .order-list-spec-item {
   display: flex; align-items: center; gap: 15px; font-size: 14px; color: #666; margin: 10px 0;
 }
-.profile-page-wrapper .payment-label {
-  font-weight: 600; color: #444;
-}
-.profile-page-wrapper .payment-value {
-  font-weight: 600; color: #163d33;
-}
+.profile-page-wrapper .payment-label { font-weight: 600; color: #444; }
+.profile-page-wrapper .payment-value { font-weight: 600; color: #163d33; }
 .profile-page-wrapper .order-list-items-badge {
   background-color: #163d33; color: white; padding: 3px 10px; border-radius: 12px;
   font-size: 12px; font-weight: 600; display: inline-block;
@@ -268,25 +222,19 @@
 }
 .profile-page-wrapper .order-list-address-full {
   font-size: 13px; color: #444; line-height: 1.6; margin: 10px 0; font-weight: 600;
-  max-width: 100%;
-  word-break: break-word;
+  max-width: 100%; word-break: break-word;
 }
-.profile-page-wrapper .address-label {
-  font-weight: 600; color: #163d33;
-}
-.profile-page-wrapper .address-value {
-  font-weight: 600; color: #444;
-}
+.profile-page-wrapper .address-label { font-weight: 600; color: #163d33; }
+.profile-page-wrapper .address-value { font-weight: 600; color: #444; }
 .profile-page-wrapper .order-list-actions {
-  display: flex; flex-direction: column; justify-content: flex-end; min-width: 140px; height: 100%;
+  display: flex; flex-direction: column; justify-content: flex-end; min-width: 140px;
 }
 .profile-page-wrapper .order-list-primary-btn {
   background: #163d33; color: white; border: none; padding: 10px 20px;
-  border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; align-self: flex-end;
-  width: 100%;
+  border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; width: 100%;
 }
 
-/* ================= SUMMARY TABLE - PERFECT ALIGNMENT ================= */
+/* SUMMARY TABLE */
 .profile-page-wrapper .summary-section {
   background: white; border-radius: 12px; margin: 30px 0;
   border: 1px solid #e0e0e0; overflow: hidden;
@@ -295,46 +243,31 @@
   background: #163d33; color: white; padding: 16px 20px; font-weight: 600; font-size: 15px;
 }
 .profile-page-wrapper .summary-table-wrapper { width: 100%; overflow-x: auto; }
-.profile-page-wrapper .summary-table {
-  width: 100%; border-collapse: collapse;
-}
+.profile-page-wrapper .summary-table { width: 100%; border-collapse: collapse; }
 .profile-page-wrapper .summary-table th {
-  padding: 12px 15px; color: #163d33; font-size: 12px;
-  text-transform: uppercase; border-bottom: 2px solid #e0e0e0; text-align: left;
-  background-color: #f9f9f9;
+  padding: 12px 15px; color: #163d33; font-size: 12px; text-transform: uppercase;
+  border-bottom: 2px solid #e0e0e0; text-align: left; background-color: #f9f9f9;
 }
 .profile-page-wrapper .summary-table td {
-  padding: 12px 15px; font-size: 13px; border-bottom: 1px solid #f0f0f0;
-  vertical-align: middle;
+  padding: 12px 15px; font-size: 13px; border-bottom: 1px solid #f0f0f0; vertical-align: middle;
 }
-
-/* Column specific alignments */
-.profile-page-wrapper .col-name { text-align: left; }
-.profile-page-wrapper .col-qty { text-align: left; }
-.profile-page-wrapper .col-price { text-align: left; }
-.profile-page-wrapper .col-status { text-align: left; }
-
-/* Order ID container - displays ID and date on same line with a separator */
+.profile-page-wrapper .col-name, .profile-page-wrapper .col-qty, 
+.profile-page-wrapper .col-price, .profile-page-wrapper .col-status { text-align: left; }
 .profile-page-wrapper .order-id-container {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
 }
-.profile-page-wrapper .order-id {
-  font-weight: 600; color: #333; white-space: nowrap;
-}
+.profile-page-wrapper .order-id { font-weight: 600; color: #333; white-space: nowrap; }
 .profile-page-wrapper .order-date {
   font-size: 11px; color: #666; font-weight: normal; white-space: nowrap;
 }
-.profile-page-wrapper .col-qty { font-weight: 600; color: #163d33; }
-.profile-page-wrapper .col-price { font-weight: 700; color: #163d33; }
+.profile-page-wrapper .col-qty, .profile-page-wrapper .col-price { font-weight: 600; color: #163d33; }
 .profile-page-wrapper .order-status-text { font-weight: 600; font-size: 12px; display: inline-block; white-space: nowrap; }
 
 /* CONTINUE SHOPPING BUTTON */
 .profile-page-wrapper .continue-shopping-container {
   display: flex; justify-content: center; margin-top: 20px;
 }
-.profile-page-wrapper .continue-shopping-btn {
-  min-width: 200px; padding: 12px 24px; font-size: 14px;
-}
+.profile-page-wrapper .continue-shopping-btn { min-width: 200px; padding: 12px 24px; font-size: 14px; }
 
 /* EMPTY STATES */
 .profile-page-wrapper .empty-orders-state { text-align: center; padding: 50px 20px; width: 100%; }
@@ -345,25 +278,24 @@
 .profile-page-wrapper .confirm-dialog-overlay {
   position: fixed; top: 0; left: 0; right: 0; bottom: 0;
   background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center;
-  z-index: 999999; animation: fadeIn 0.2s ease;
+  z-index: 999999; animation: fadeIn 0.2s ease; padding: 15px;
 }
 .profile-page-wrapper .confirm-dialog {
-  background: white; border-radius: 12px; padding: 24px; width: 90%; max-width: 400px;
+  background: white; border-radius: 12px; padding: 24px; width: 100%; max-width: 400px;
   box-shadow: 0 10px 40px rgba(0,0,0,0.2); animation: slideUp 0.3s ease;
 }
 .profile-page-wrapper .confirm-dialog-message {
   margin: 0 0 24px; font-size: 16px; color: #333; text-align: center; line-height: 1.5;
 }
-.profile-page-wrapper .confirm-dialog-actions {
+.profile-page-wrapper .confirm-dialog-actions { 
   display: flex; gap: 12px; justify-content: center;
+  flex-direction: row; /* Default row direction */
 }
 .profile-page-wrapper .confirm-dialog-btn {
-  padding: 10px 24px; border: none; border-radius: 8px; font-size: 14px;
-  font-weight: 600; cursor: pointer; min-width: 100px;
+  padding: 12px 24px; border: none; border-radius: 8px; font-size: 14px;
+  font-weight: 600; cursor: pointer; min-width: 120px;
 }
-.profile-page-wrapper .confirm-dialog-btn-ok {
-  background: #163d33; color: white;
-}
+.profile-page-wrapper .confirm-dialog-btn-ok { background: #163d33; color: white; }
 .profile-page-wrapper .confirm-dialog-btn-ok:hover { background: #102a24; }
 .profile-page-wrapper .confirm-dialog-btn-cancel {
   background: #f5f5f5; color: #666; border: 1px solid #ddd;
@@ -374,8 +306,9 @@
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
-/* ================= MOBILE RESPONSIVE ================= */
+/* ================= MOBILE RESPONSIVE - OPTIMIZED FOR FORMS ================= */
 @media (max-width: 768px) {
+  /* Layout */
   .profile-page-wrapper .profile-wrapper { flex-direction: column; }
   .profile-page-wrapper .profile-sidebar { width: 100%; padding: 0; }
   .profile-page-wrapper .sidebar-nav-list { display: flex; width: 100%; }
@@ -388,33 +321,56 @@
   .profile-page-wrapper .profile-card { min-width: 100%; }
   .profile-page-wrapper .home-button { left: 15px; width: 32px; height: 32px; }
   
+  /* Orders */
   .profile-page-wrapper .unified-search-container { flex-direction: column; padding: 15px; }
   .profile-page-wrapper .search-main-group { 
     border-right: none; border-bottom: 1px solid #eee; padding-bottom: 12px; width: 100%;
   }
   .profile-page-wrapper .filter-group-inline { width: 100%; flex-wrap: wrap; }
   .profile-page-wrapper .styled-filter-dropdown { flex: 1; min-width: 48%; }
-  
   .profile-page-wrapper .order-list-content { flex-direction: column; align-items: flex-start; }
   .profile-page-wrapper .order-list-details { max-width: 100%; }
-  .profile-page-wrapper .order-list-actions { 
-    width: 100%; margin-top: 15px; align-items: flex-end;
-  }
-  .profile-page-wrapper .order-list-primary-btn { align-self: flex-end; width: auto; min-width: 120px; }
+  .profile-page-wrapper .order-list-actions { width: 100%; margin-top: 15px; }
+  .profile-page-wrapper .order-list-primary-btn { width: auto; min-width: 120px; }
   .profile-page-wrapper .order-list-spec-item { flex-wrap: wrap; }
-  .profile-page-wrapper .order-list-items-badge { margin-left: 0; }
   .profile-page-wrapper .summary-table { min-width: 600px; }
-  .profile-page-wrapper .back-to-top { bottom: 20px; right: 20px; width: 40px; height: 40px; }
-  .profile-page-wrapper .modal-actions { flex-direction: column; }
-  .profile-page-wrapper .modal-save-btn, 
-  .profile-page-wrapper .modal-cancel-btn { width: 100%; }
   
-  .profile-page-wrapper .order-id-container {
-    flex-direction: column; align-items: flex-start; gap: 2px;
+  /* Modal/Forms - Critical fixes for edit/add forms */
+  .profile-page-wrapper .modal-backdrop { padding: 10px; align-items: flex-start; overflow-y: auto; }
+  .profile-page-wrapper .modal-content { 
+    margin: 20px auto; padding: 20px; max-height: none; 
+    border-radius: 12px; width: 100%;
   }
+  .profile-page-wrapper .modal-actions { 
+    flex-direction: column; /* Stack buttons on mobile */
+    gap: 10px;
+  }
+  .profile-page-wrapper .modal-save-btn, 
+  .profile-page-wrapper .modal-cancel-btn { 
+    width: 100%; padding: 16px; /* Larger touch target */
+  }
+  .profile-page-wrapper .modal-input, 
+  .profile-page-wrapper .modal-select,
+  .profile-page-wrapper .modal-input-readonly { 
+    padding: 14px; font-size: 16px; /* Better for mobile */
+  }
+  .profile-page-wrapper .modal-checkbox { width: 24px; height: 24px; }
+  .profile-page-wrapper .modal-checkbox-label { font-size: 15px; }
+  .profile-page-wrapper .modal-title { font-size: 20px; }
+  
+  /* Back to top */
+  .profile-page-wrapper .back-to-top { bottom: 20px; right: 20px; width: 40px; height: 40px; }
+  
+  /* Confirm dialog */
+  .profile-page-wrapper .confirm-dialog-actions { flex-direction: column; gap: 10px; }
+  .profile-page-wrapper .confirm-dialog-btn { width: 100%; padding: 14px; }
+  
+  /* Address items */
+  .profile-page-wrapper .order-id-container { flex-direction: column; align-items: flex-start; gap: 2px; }
 }
 
 @media (max-width: 480px) {
+  /* Small mobile devices */
   .profile-page-wrapper .home-button { left: 10px; width: 28px; height: 28px; }
   .profile-page-wrapper .home-button svg { width: 14px; height: 14px; }
   .profile-page-wrapper .profile-content-container { padding: 10px; }
@@ -423,9 +379,24 @@
   .profile-page-wrapper .summary-table { min-width: 450px; }
   .profile-page-wrapper .continue-shopping-btn { min-width: 160px; }
   
-  .profile-page-wrapper .confirm-dialog { padding: 20px; width: 95%; }
+  /* Modal forms for very small screens */
+  .profile-page-wrapper .modal-content { padding: 15px; margin: 10px auto; }
+  .profile-page-wrapper .modal-title { font-size: 18px; }
+  .profile-page-wrapper .modal-field { margin-bottom: 12px; }
+  .profile-page-wrapper .modal-input, 
+  .profile-page-wrapper .modal-select,
+  .profile-page-wrapper .modal-input-readonly { padding: 12px; }
+  .profile-page-wrapper .modal-save-btn, 
+  .profile-page-wrapper .modal-cancel-btn { padding: 14px; font-size: 15px; }
+  
+  /* Confirm dialog */
+  .profile-page-wrapper .confirm-dialog { padding: 20px; }
   .profile-page-wrapper .confirm-dialog-message { font-size: 15px; margin-bottom: 20px; }
-  .profile-page-wrapper .confirm-dialog-btn { padding: 8px 20px; font-size: 13px; min-width: 90px; }
+  .profile-page-wrapper .confirm-dialog-btn { padding: 14px; font-size: 14px; }
+  
+  /* Address items */
+  .profile-page-wrapper .addr-item { padding: 15px 10px; }
+  .profile-page-wrapper .addr-actions { top: 8px; right: 8px; }
 }
 
 /* Tablet Devices */
@@ -434,4 +405,29 @@
   .profile-page-wrapper .profile-content-container { padding: 20px; }
   .profile-page-wrapper .unified-search-container { max-width: 95%; }
   .profile-page-wrapper .styled-filter-dropdown { min-width: 120px; }
+  
+  /* Modal forms on tablet */
+  .profile-page-wrapper .modal-content { max-width: 90%; padding: 25px; }
+  .profile-page-wrapper .modal-actions { flex-direction: row; }
+}
+
+/* Landscape mode for mobile */
+@media (max-width: 896px) and (orientation: landscape) {
+  .profile-page-wrapper .modal-backdrop { align-items: center; }
+  .profile-page-wrapper .modal-content { 
+    max-height: 85vh; margin: 10px auto; 
+    -webkit-overflow-scrolling: touch;
+  }
+  .profile-page-wrapper .modal-actions { flex-direction: row; }
+  .profile-page-wrapper .modal-save-btn, 
+  .profile-page-wrapper .modal-cancel-btn { padding: 12px; }
+}
+
+/* Prevent zoom on input focus for iOS */
+@media screen and (-webkit-min-device-pixel-ratio: 0) { 
+  .profile-page-wrapper select,
+  .profile-page-wrapper textarea,
+  .profile-page-wrapper input {
+    font-size: 16px;
+  }
 }

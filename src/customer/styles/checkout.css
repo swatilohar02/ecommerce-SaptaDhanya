@@ -2,8 +2,7 @@
   display: flex;
   gap: 20px;
   padding: 80px;
-  background: #8fc1b0;
-  /* background: beige */
+  background: #ebe9e2;
 }
 
 .checkout-card {
@@ -14,20 +13,32 @@
   box-shadow: 0 10px 25px rgba(0,0,0,0.08);
 }
 
+.checkout-card h2 {
+  color: #163d33;
+  margin-bottom: 20px;
+}
+
 .address-box {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 15px;
-  padding: 15px;
+  padding: 16px 14px;
+  border: 1px solid transparent;
   border-radius: 10px;
-  border: 2px solid transparent;
   margin-bottom: 12px;
-  cursor: pointer;
+  background: #fff;
+  transition: all 0.3s ease;
+}
+
+.address-box:hover {
+  border-color: #163d33;
+  box-shadow: 0 2px 8px rgba(22, 61, 51, 0.1);
 }
 
 .address-box.active {
-  border-color: #d2c14d; 
-  background: #fff9dc;
+  border-color: #163d33;
+  background: #f5f5f5;
 }
 
 .address-content {
@@ -35,51 +46,6 @@
   font-size: 15px;
 }
 
-
-
-.add-address {
-  color: #007bff;
-  margin-top: 50px;
-  cursor: pointer;
-}
-
-.add-address:hover{
-  color:#769fca
-  
-}
-
-.payment-option {
-  display: block;
-  margin: 12px 0;
-  font-size: 16px;
-}
-
-.proceed-btn {
-  margin-top: 20px;
-  width: 100%;
-  background: #c7aa2c;
-  border: none;
-  padding: 14px;
-  font-size: 18px;
-  border-radius: 10px;
-  cursor: pointer;
-}
-.address-box {
-  position: relative;
-  border: 1px solid #ddd;
-  border-radius: 10px;
-  padding: 16px 14px;
-  margin-bottom: 14px;
-  cursor: pointer;
-  background: #fff;
-}
-
-.address-box.active {
-  border-color: #c7aa2c;
-  background: #fffdf5;
-}
-
-/* ICON CONTAINER */
 .address-icons {
   position: absolute;
   top: 8px;
@@ -93,132 +59,195 @@
   cursor: pointer;
 }
 
-.edit-icon {
-  color: #f0a500;
-  
-}
-
-.delete-icon {
-  /* color: #e74c3c; */
-  color: #000;
-  
-}
-
 .address-icons .icon:hover {
   transform: scale(1.15);
 }
 
-/* DEFAULT BADGE */
 .default-badge {
   position: absolute;
   bottom: 10px;
   right: 10px;
-  background: #c7aa2c;
-  color: #000;
+  background: #163d33;
+  color: #f5f5f5;
   padding: 3px 8px;
   font-size: 12px;
   border-radius: 12px;
+}
+
+.add-address {
+  color: #769fca;
+  margin-top: 50px;
+  cursor: pointer;
+}
+
+.add-address:hover {
+  color: #163d33;
+}
+
+.payment-options-container {
+  display: flex;
+  flex-direction: row;
+  gap: 30px;
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+
+.payment-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 8px 12px;
+  border-radius: 6px;
+  transition: all 0.3s ease;
+}
+
+.payment-option:hover {
+  background-color: #f5f5f5;
+}
+
+.payment-option input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  margin: 0;
+  accent-color: #163d33;
+}
+
+.payment-option-text {
+  margin-left: 4px;
+}
+
+.proceed-btn {
+  margin-top: 20px;
+  width: 100%;
+  background: #163d33;
+  color: #f5f5f5;
+  border: none;
+  padding: 14px;
+  font-size: 18px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.proceed-btn:hover {
+  background: #163d33;
+  color: #f5f5f5;
+}
+
+.proceed-btn.disabled {
+  background: #cccccc;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.warning-message {
+  color: #dc3545;
+  font-size: 14px;
+  margin: 10px 0;
+  text-align: center;
   font-weight: 500;
+  animation: fadeIn 0.3s ease-in;
 }
-/* ========================= */
-/* RESPONSIVE CHECKOUT */
-/* ========================= */
 
-/* Tablets (<= 992px) */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.no-address-message {
+  padding: 20px;
+  text-align: center;
+  background: #f8f9fa;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  color: #666;
+  font-size: 14px;
+}
+
+/* Responsive styles */
 @media (max-width: 992px) {
-  .checkout-container {
-    padding: 50px 30px;
-    gap: 16px;
+  .checkout-container { 
+    padding: 50px 30px; 
+    gap: 16px; 
   }
-
-  .checkout-card {
-    padding: 22px;
+  .checkout-card { 
+    padding: 22px; 
   }
 }
 
-/* Tablets & large mobiles (<= 768px) */
 @media (max-width: 768px) {
-  .checkout-container {
-    flex-direction: column;
-    padding: 40px 20px;
+  .checkout-container { 
+    flex-direction: column; 
+    padding: 40px 20px; 
   }
-
-  .checkout-card {
-    width: 100%;
+  .payment-options-container { 
+    flex-direction: column; 
+    gap: 15px; 
   }
-
-  .address-content {
-    font-size: 14px;
+  .address-content { 
+    font-size: 14px; 
   }
-
-  .payment-option {
-    font-size: 15px;
+  .payment-option { 
+    font-size: 15px; 
   }
-
-  .proceed-btn {
-    font-size: 17px;
-    padding: 13px;
+  .proceed-btn { 
+    font-size: 17px; 
+    padding: 13px; 
   }
 }
 
-/* Mobile (<= 480px) */
 @media (max-width: 480px) {
-  .checkout-container {
-    padding: 30px 15px;
+  .checkout-container { 
+    padding: 30px 15px; 
   }
-
-  .checkout-card {
-    padding: 18px;
-    border-radius: 10px;
+  .checkout-card { 
+    padding: 18px; 
   }
-
-  .address-box {
-    padding: 14px 12px;
+  .address-box { 
+    padding: 14px 12px; 
   }
-
-  .address-content {
-    font-size: 13px;
+  .address-content { 
+    font-size: 13px; 
   }
-
-  .address-icons {
-    top: 6px;
-    right: 8px;
+  .address-icons { 
+    top: 6px; 
+    right: 8px; 
   }
-
-  .address-icons .icon {
-    font-size: 15px;
+  .address-icons .icon { 
+    font-size: 15px; 
   }
-
-  .default-badge {
-    font-size: 11px;
-    padding: 2px 7px;
+  .default-badge { 
+    font-size: 11px; 
+    padding: 2px 7px; 
     bottom: 8px;
     right: 8px;
   }
-
-  .add-address {
-    margin-top: 30px;
-    font-size: 14px;
+  .add-address { 
+    margin-top: 30px; 
+    font-size: 14px; 
   }
-
-  .proceed-btn {
-    font-size: 16px;
-    padding: 12px;
-    border-radius: 8px;
+  .proceed-btn { 
+    font-size: 16px; 
+    padding: 12px; 
   }
 }
 
-/* Small phones (<= 360px) */
 @media (max-width: 360px) {
-  .address-content {
-    font-size: 12px;
+  .address-content { 
+    font-size: 12px; 
   }
-
-  .payment-option {
-    font-size: 14px;
+  .payment-option { 
+    font-size: 14px; 
   }
-
-  .proceed-btn {
-    font-size: 15px;
+  .proceed-btn { 
+    font-size: 15px; 
   }
 }

@@ -36,6 +36,8 @@ const Delivered = () => {
   const [toDate, setToDate] = useState("");
   const [selectedOrders, setSelectedOrders] = useState<number[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [otherCount, setOtherCount] = useState(0);
+const [deliveredCount, setDeliveredCount] = useState(0);
 
   const navigate = useNavigate();
 
@@ -57,25 +59,34 @@ const Delivered = () => {
   /* ================= FETCH DELIVERED ORDERS ================= */
 
   const fetchDeliveredOrders = async () => {
-    try {
-      setLoading(true);
+  try {
+    setLoading(true);
 
-      const res = await httpGet("/admin/getalltransactions/0");
-      const data: Transaction[] = res.data.data;
+    const res = await httpGet("/admin/getalltransactions/0");
+    const data: Transaction[] = res.data.data;
 
-      const uniqueOrders = uniqueByTransactionId(data);
+    const uniqueOrders = uniqueByTransactionId(data);
 
-      const delivered = uniqueOrders.filter(
-        o => o.DeliveredCount === o.TotalCount
-      );
+    const delivered = uniqueOrders.filter(
+      o => o.DeliveredCount === o.TotalCount
+    );
 
-      setOrders(delivered);
-    } catch (err) {
-      console.error("Failed to fetch delivered orders", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+    const other = uniqueOrders.filter(
+      o => o.DeliveredCount !== o.TotalCount
+    );
+
+    
+    setDeliveredCount(delivered.length);
+    setOtherCount(other.length);
+
+    
+    setOrders(delivered);
+  } catch (err) {
+    console.error("Failed to fetch delivered orders", err);
+  } finally {
+    setLoading(false);
+  }
+};
 
   /* ================= FETCH ORDER STATUSES ================= */
 
@@ -224,14 +235,16 @@ const Delivered = () => {
             {/* TABS */}
             <div className="flex gap-4 mb-4">
               <button
-                onClick={() => navigate("/orderdetails")}
-                className="bg-gray-300 px-5 py-2 rounded"
-              >
-                Other
-              </button>
+  onClick={() => navigate("/orderdetails")}
+  className="bg-gray-300 px-5 py-2 rounded"
+>
+  Other ({otherCount})
+</button>
+
               <button className="bg-blue-500 text-white px-5 py-2 rounded">
-                Delivered ({orders.length})
-              </button>
+  Delivered ({deliveredCount})
+</button>
+
             </div>
 
             {/* TABLE */}
@@ -332,7 +345,7 @@ const Delivered = () => {
 
               
             </div>
-            {totalPages >= 1 && (
+            {totalPages > 1 && (
 
   <div className="flex justify-between items-center px-6 pb-6">
     <span className="text-sm text-gray-600 dark:text-gray-400">

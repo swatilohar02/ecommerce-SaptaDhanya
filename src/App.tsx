@@ -111,6 +111,9 @@ import StoreManagement from "./admin/pages/StoreManagement";
 import RoleManagement from "./admin/pages/RoleManagement";
 import OfferManagement from "./admin/pages/OfferManagement";
 import PincodeManagement from "./admin/pages/PincodeManagement";
+import StoreForm from "./admin/pages/StoreForm";
+import OrderSum from "./customer/pages/OrderSum";
+// import MapPicker from "./admin/pages/MapPicker";
 
 const App: React.FC = () => {
   const location = useLocation();
@@ -143,6 +146,7 @@ const App: React.FC = () => {
         <Route path="checkout" element={<Checkout />} />
         <Route path="product-details" element={<ProductDetail />} />
         <Route path="wishlist" element={<Wishlist />} />
+       <Route path="ordersum" element={<OrderSum />} />
       </Route>
 
       {/* 🔐 ADMIN ROUTES */}
@@ -160,6 +164,9 @@ const App: React.FC = () => {
       <Route path="/offermanagement" element={<OfferManagement />} />
       <Route path="/products/add" element={<ProductForm mode="ADD" />} />
       <Route path="/products/edit/:id" element={<ProductForm mode="EDIT" />} />
+      <Route path="/store/add" element={<StoreForm mode="ADD" />} />
+      <Route path="/store/edit/:id" element={<StoreForm mode="EDIT" />} />
+      {/* <Route path="/map-picker" element={<MapPicker />} /> */}
     </Routes>
   );
 };

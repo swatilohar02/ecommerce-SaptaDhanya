@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Eye, EyeOff, User, Phone, Mail, Lock, MapPin } from "lucide-react"; // Imported more icons
-// import logo from "../../images/logo.png"; // Updated logo path
-import { signupUser, getPincodes } from '../../services/auth.service'; // Updated import path
+import { Eye, EyeOff, User, Phone, Mail, Lock, MapPin } from "lucide-react";
+// import logo from "../../images/logo.png";
+import { signupUser, getPincodes, checkMobileExists } from '../../services/auth.service';
 
 type SignupProps = {
   onSuccess?: () => void;
   onLoginClick?: () => void;
 };
-
 
 const Signup = ({ onSuccess, onLoginClick }: SignupProps) => {
   const [formData, setFormData] = useState({
@@ -16,25 +15,71 @@ const Signup = ({ onSuccess, onLoginClick }: SignupProps) => {
     EmailID: '',
     Password: '',
     confirmPassword: '',
-    PincodeID: '' 
+    // PincodeID: ''  // Commented out pincode field
   });
-  const [pincodes, setPincodes] = useState([]); 
+  
+  // const [pincodes, setPincodes] = useState([]); // Commented out pincodes state
   const [loading, setLoading] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [mobileExists, setMobileExists] = useState(false);
+  const [checkingMobile, setCheckingMobile] = useState(false);
+  const [mobileError, setMobileError] = useState('');
 
+  // Commented out useEffect for fetching pincodes
+  // useEffect(() => {
+  //   const fetchPincodes = async () => {
+  //     try {
+  //       const response = await getPincodes();
+  //       setPincodes(response.data.data || []);
+  //     } catch (error) {
+  //       console.error("Error fetching pincodes:", error);
+  //     }
+  //   };
+  //   fetchPincodes();
+  // }, []);
+
+  // Check mobile number existence
   useEffect(() => {
-    const fetchPincodes = async () => {
-      try {
-        const response = await getPincodes();
-        setPincodes(response.data.data || []);
-      } catch (error) {
-        console.error("Error fetching pincodes:", error);
+    const checkMobileNumber = async () => {
+      if (formData.MobileNumber.length === 10) {
+        setCheckingMobile(true);
+        setMobileError('');
+        try {
+          const response = await checkMobileExists(formData.MobileNumber);
+          // Check if the API returns data with success=1 and has user data
+          const exists = response.data?.success === 1 && response.data?.data !== null && response.data?.data !== undefined;
+          setMobileExists(exists);
+          
+          if (exists) {
+            setMobileError("This phone number is already registered. Please use a different number.");
+          }
+        } catch (error: any) {
+          // If error is 404 or user not found, number doesn't exist (this is fine)
+          if (error.response?.status === 404 || error.response?.data?.message?.toLowerCase().includes('not found')) {
+            setMobileExists(false);
+            setMobileError('');
+          } else {
+            // Other errors - show generic message
+            setMobileExists(false);
+            setMobileError('Error checking mobile number. Please try again.');
+          }
+        } finally {
+          setCheckingMobile(false);
+        }
+      } else {
+        setMobileExists(false);
+        setMobileError('');
       }
     };
-    fetchPincodes();
-  }, []);
+
+    const timeoutId = setTimeout(() => {
+      checkMobileNumber();
+    }, 500);
+
+    return () => clearTimeout(timeoutId);
+  }, [formData.MobileNumber]);
 
   const isEmailValid = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   
@@ -44,10 +89,9 @@ const Signup = ({ onSuccess, onLoginClick }: SignupProps) => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    if (name === "MobileNumber" || name === "PincodeID") {
+    if (name === "MobileNumber") {
       const onlyNums = value.replace(/[^0-9]/g, ''); 
-      const limit = name === "MobileNumber" ? 10 : 6; 
-      if (onlyNums.length <= limit) setFormData(prev => ({ ...prev, [name]: onlyNums }));
+      if (onlyNums.length <= 10) setFormData(prev => ({ ...prev, [name]: onlyNums }));
     } else if (name === "FullName") {
       setFormData(prev => ({ ...prev, [name]: value.replace(/[0-9]/g, '') }));
     } else {
@@ -60,15 +104,22 @@ const Signup = ({ onSuccess, onLoginClick }: SignupProps) => {
     
     if (formData.FullName.trim().length < 3) return alert("Enter valid full name.");
     if (formData.MobileNumber.length !== 10) return alert("Mobile must be 10 digits.");
+    
+    // Check if mobile number already exists
+    if (mobileExists) {
+      return alert("This phone number is already registered.\n\nPlease use a different number.");
+    }
+    
     if (!isEmailValid(formData.EmailID)) return alert("Invalid email address.");
     if (!isPasswordStrong(formData.Password)) return alert("Password must be at least 6 characters and include letters, numbers, and symbols.");
     if (formData.Password !== formData.confirmPassword) return alert("Passwords do not match!");
     
-    const selectedPincode = pincodes.find(p => p.Pincode.toString() === formData.PincodeID.toString());
+    // Commented out pincode validation
+    // const selectedPincode = pincodes.find(p => p.Pincode.toString() === formData.PincodeID.toString());
     
-    if (!selectedPincode) {
-      return alert("Please select a valid Pincode from the list.");
-    }
+    // if (!selectedPincode) {
+    //   return alert("Please select a valid Pincode from the list.");
+    // }
 
     setLoading(true);
     try {
@@ -79,10 +130,10 @@ const Signup = ({ onSuccess, onLoginClick }: SignupProps) => {
         EmailID: formData.EmailID,
         Password: formData.Password,
         IsDeleted: 0,
-        PincodeID: selectedPincode.PincodeID 
+        // PincodeID: selectedPincode.PincodeID  // Commented out PincodeID from API call
       });
       alert("Account Created Successfully!");
-      onLoginClick(); 
+      if (onLoginClick) onLoginClick();
     } catch (error) {
       alert("Signup Failed: " + (error.response?.data?.message || "Registration error"));
     } finally {
@@ -98,17 +149,57 @@ const Signup = ({ onSuccess, onLoginClick }: SignupProps) => {
       <form style={styles.form as React.CSSProperties} onSubmit={handleSignup}>
         <div style={styles.inputWrapper as React.CSSProperties}>
           <User size={18} color="#999" style={styles.leftIcon as React.CSSProperties} />
-          <input type="text" name="FullName" placeholder="Full Name" style={styles.input as React.CSSProperties} value={formData.FullName} onChange={handleChange} required />
+          <input 
+            type="text" 
+            name="FullName" 
+            placeholder="Full Name" 
+            style={styles.input as React.CSSProperties} 
+            value={formData.FullName} 
+            onChange={handleChange} 
+            required 
+          />
         </div>
 
         <div style={styles.inputWrapper as React.CSSProperties}>
           <Phone size={18} color="#999" style={styles.leftIcon as React.CSSProperties} />
-          <input type="tel" name="MobileNumber" placeholder="Mobile Number" style={styles.input as React.CSSProperties} value={formData.MobileNumber} onChange={handleChange} required />
+          <input 
+            type="tel" 
+            name="MobileNumber" 
+            placeholder="Mobile Number" 
+            style={{
+              ...styles.input as React.CSSProperties,
+              borderColor: mobileError ? '#ff4d4d' : (formData.MobileNumber.length === 10 && !mobileExists && !mobileError ? '#2d5a27' : '#ddd'),
+              marginBottom: mobileError ? '4px' : '0'
+            }}
+            value={formData.MobileNumber} 
+            onChange={handleChange} 
+            required 
+          />
+          {checkingMobile && formData.MobileNumber.length === 10 && (
+            <div style={{...styles.alertBox as React.CSSProperties, backgroundColor: "#666", right: "12px", left: "auto"}}>
+              Checking...
+            </div>
+          )}
         </div>
+        
+        {/* Mobile Error Message - Simple red text without border */}
+        {mobileError && (
+          <div style={styles.errorText as React.CSSProperties}>
+            {mobileError}
+          </div>
+        )}
 
         <div style={styles.inputWrapper as React.CSSProperties}>
           <Mail size={18} color="#999" style={styles.leftIcon as React.CSSProperties} />
-          <input type="email" name="EmailID" placeholder="Email Address" style={styles.input as React.CSSProperties} value={formData.EmailID} onChange={handleChange} required />
+          <input 
+            type="email" 
+            name="EmailID" 
+            placeholder="Email Address" 
+            style={styles.input as React.CSSProperties} 
+            value={formData.EmailID} 
+            onChange={handleChange} 
+            required 
+          />
         </div>
         
         {/* Password Field */}
@@ -153,7 +244,8 @@ const Signup = ({ onSuccess, onLoginClick }: SignupProps) => {
           </div>
         </div>
 
-        <div style={styles.inputWrapper as React.CSSProperties}>
+        {/* Pincode Field - Commented Out as per manager's instruction */}
+        {/* <div style={styles.inputWrapper as React.CSSProperties}>
           <MapPin size={18} color="#999" style={styles.leftIcon as React.CSSProperties} />
           <input 
             list="pincode-list"
@@ -171,10 +263,14 @@ const Signup = ({ onSuccess, onLoginClick }: SignupProps) => {
           {pincodes.map((p) => (
             <option key={p.PincodeID} value={p.Pincode} />
           ))}
-        </datalist>
+        </datalist> */}
         
-        <button type="submit" style={{...styles.actionBtn, backgroundColor: loading ? '#ccc' : "#2d5a27"}} disabled={loading}>
-          {loading ? "..." : "SIGN UP"}
+        <button 
+          type="submit" 
+          style={{...styles.actionBtn, backgroundColor: (loading || mobileExists || checkingMobile) ? '#ccc' : "#2d5a27"}} 
+          disabled={loading || mobileExists || checkingMobile}
+        >
+          {loading ? "Creating Account..." : "SIGN UP"}
         </button>
 
         <div style={styles.footerRow}>
@@ -222,8 +318,8 @@ const styles = {
   input: { 
     width: '100%', 
     padding: '12px', 
-    paddingLeft: '40px', // Space for left icon
-    paddingRight: '40px', // Space for right icon
+    paddingLeft: '40px',
+    paddingRight: '40px',
     border: '1px solid #ddd', 
     borderRadius: '6px', 
     fontSize: '14px', 
@@ -231,10 +327,45 @@ const styles = {
     backgroundColor: '#f9f9f9', 
     boxSizing: 'border-box' 
   },
-  actionBtn: { padding: '10px', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '700', fontSize: '14px', marginTop: '2px' },
+  errorText: {
+    color: '#ff4d4d',
+    fontSize: '13px',
+    textAlign: 'left',
+    marginTop: '-8px',
+    marginBottom: '4px',
+    lineHeight: '1.4',
+  },
+  actionBtn: { 
+    padding: '10px', 
+    color: '#fff', 
+    border: 'none', 
+    borderRadius: '6px', 
+    cursor: 'pointer', 
+    fontWeight: '700', 
+    fontSize: '14px', 
+    marginTop: '2px' 
+  },
   footerRow: { marginTop: '10px' },
-  linkBtn: { background: 'none', border: 'none', color: '#555', fontWeight: '600', cursor: 'pointer', fontSize: '14px' },
-  alertBox: { position: 'absolute', bottom: '100%', left: '0', marginBottom: '5px', padding: '4px 8px', backgroundColor: '#ff4d4d', color: '#fff', fontSize: '10px', borderRadius: '4px', zIndex: 10 }
+  linkBtn: { 
+    background: 'none', 
+    border: 'none', 
+    color: '#555', 
+    fontWeight: '600', 
+    cursor: 'pointer', 
+    fontSize: '14px' 
+  },
+  alertBox: { 
+    position: 'absolute', 
+    bottom: '100%', 
+    left: '0', 
+    marginBottom: '5px', 
+    padding: '4px 8px', 
+    backgroundColor: '#ff4d4d', 
+    color: '#fff', 
+    fontSize: '10px', 
+    borderRadius: '4px', 
+    zIndex: 10 
+  }
 };
 
 export default Signup;

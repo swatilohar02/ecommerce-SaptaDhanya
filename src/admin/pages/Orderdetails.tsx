@@ -35,7 +35,9 @@ const OrderDetails = () => {
 
   const [orderStatuses, setOrderStatuses] = useState<OrderStatus[]>([]);
   const [selectedStatus, setSelectedStatus] = useState<number | "">("");
-  
+  const [otherCount, setOtherCount] = useState(0);
+const [deliveredCount, setDeliveredCount] = useState(0);
+
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
@@ -57,26 +59,36 @@ const OrderDetails = () => {
 
   /* ================= FETCH ORDERS ================= */
 
-  const fetchOrders = async () => {
-    try {
-      setLoading(true);
+ const fetchOrders = async () => {
+  try {
+    setLoading(true);
 
-      const res = await httpGet("/admin/getalltransactions/0");
-      const data: Transaction[] = res.data.data;
+    const res = await httpGet("/admin/getalltransactions/0");
+    const data: Transaction[] = res.data.data;
 
-      const uniqueOrders = uniqueByTransactionId(data);
+    const uniqueOrders = uniqueByTransactionId(data);
 
-      const otherOrders = uniqueOrders.filter(
-        o => o.DeliveredCount !== o.TotalCount
-      );
+    const otherOrders = uniqueOrders.filter(
+      o => o.DeliveredCount !== o.TotalCount
+    );
 
-      setOrders(otherOrders);
-    } catch (err) {
-      console.error("Failed to fetch orders", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+    const deliveredOrders = uniqueOrders.filter(
+      o => o.DeliveredCount === o.TotalCount
+    );
+
+    
+    setOtherCount(otherOrders.length);
+    setDeliveredCount(deliveredOrders.length);
+
+    
+    setOrders(otherOrders);
+  } catch (err) {
+    console.error("Failed to fetch orders", err);
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   /* ================= FETCH ORDER STATUSES ================= */
 
@@ -188,14 +200,16 @@ useEffect(() => {
             {/* TABS */}
             <div className="flex gap-4 mb-4">
               <button className="bg-blue-500 text-white px-5 py-2 rounded">
-                Other ({orders.length})
-              </button>
+  Other ({otherCount})
+</button>
+
               <button
-                onClick={() => navigate("/delivered")}
-                className="bg-gray-300 px-5 py-2 rounded"
-              >
-                Delivered
-              </button>
+  onClick={() => navigate("/delivered")}
+  className="bg-gray-300 px-5 py-2 rounded"
+>
+  Delivered ({deliveredCount})
+</button>
+
             </div>
 
             {/* BULK ACTIONS */}
@@ -312,7 +326,7 @@ useEffect(() => {
               </table>
             </div>
             {/* </div> */}
-            {totalPages >= 1 && (
+            {totalPages >1 && (
 
   <div className="flex justify-between items-center px-6 pb-6">
     <span className="text-sm text-gray-600 dark:text-gray-400">

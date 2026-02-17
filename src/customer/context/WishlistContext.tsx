@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { httpPost, httpDelete, httpGet, getDeviceId } from "../../services/http.service";
 import { toast } from "react-toastify";
@@ -8,33 +7,54 @@ const WishlistContext = createContext(null);
 export const WishlistProvider = ({ children }) => {
   const [wishlistItems, setWishlistItems] = useState([]);
   const [userId, setUserId] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const deviceId = getDeviceId();
 
   // Sync authentication state
   const syncAuth = () => {
-    const user = JSON.parse(localStorage.getItem("user"));
+    const user = JSON.parse(localStorage.getItem("user") || "null");
     setUserId(user?.userId || null);
   };
 
   useEffect(() => {
     syncAuth();
     window.addEventListener("authChanged", syncAuth);
-    return () => window.removeEventListener("authChanged", syncAuth);
+    window.addEventListener("storage", (e) => {
+      if (e.key === "user" || e.key === "token") {
+        syncAuth();
+      }
+    });
+    return () => {
+      window.removeEventListener("authChanged", syncAuth);
+      window.removeEventListener("storage", syncAuth);
+    };
   }, []);
 
   useEffect(() => {
-    if (userId !== undefined) {
-      fetchWishlist();
-    }
+    fetchWishlist();
   }, [userId]);
 
   // Fetch wishlist data
   const fetchWishlist = async () => {
     try {
-      const res = await httpGet(`/wishlist/getwishlistbyuserid/${userId}?deviceUniqueId=${getDeviceId()}`);
-      const data = Array.isArray(res.data.data) ? res.data.data : [];
-      setWishlistItems(data);
-    } catch {
-      setWishlistItems([]);
+      setIsLoading(true);
+      
+      try {
+        const res = await httpGet(`/wishlist/getwishlistbyuserid/${userId || 0}?deviceUniqueId=${deviceId}`);
+        
+        let data = [];
+        if (res.data?.data) {
+          data = Array.isArray(res.data.data) ? res.data.data : [];
+        } else if (Array.isArray(res.data)) {
+          data = res.data;
+        }
+        
+        setWishlistItems(data);
+      } catch (error) {
+        setWishlistItems([]);
+      }
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -43,72 +63,79 @@ export const WishlistProvider = ({ children }) => {
     const payload = {
       BrandID: product.BrandID || 0,
       CreatedBy: userId || 0,
-      DeviceUniqueID: getDeviceId(),
+      DeviceUniqueID: deviceId,
       StoreProductID: product.StoreProductID,
       UpdatedBy: userId || 0,
       UserID: userId || 0,
     };
 
     try {
-      await httpPost(`/wishList`, payload);
-      toast.success("❤️ Added to wishlist");
-      await fetchWishlist();
-    } catch {
+      setIsLoading(true);
+      const response = await httpPost(`/wishList`, payload);
+      
+      if (response.status === 200 || response.status === 201 || response.data?.success === "1") {
+        toast.success("❤️ Added to wishlist");
+        
+        const newWishlistItem = {
+          wishlistID: response.data?.wishlistID || Date.now(),
+          StoreProductID: product.StoreProductID,
+          ...product
+        };
+        
+        setWishlistItems(prevItems => [...prevItems, newWishlistItem]);
+        await fetchWishlist();
+      } else {
+        toast.error("❌ Failed to add to wishlist");
+      }
+    } catch (error) {
       toast.error("❌ Failed to add to wishlist");
+    } finally {
+      setIsLoading(false);
     }
   };
 
   // Remove item from wishlist
   const removeFromWishlist = async (wishlistID) => {
+    const removedItem = wishlistItems.find(item => item.wishlistID === wishlistID);
+    
+    setWishlistItems(prevItems => 
+      prevItems.filter(item => item.wishlistID !== wishlistID)
+    );
+
     try {
-      const response = await httpDelete(`/whislst/${wishlistID}`);
+      setIsLoading(true);
       
-      // Check if the response indicates success
-      if (response.data && (response.data.success === "1" || response.status === 200)) {
+      const response = await httpDelete(`/wishlist/${wishlistID}`);
+      
+      if (response.status === 200 || response.status === 204 || response.data?.success === "1") {
         toast.success("🗑️ Removed from wishlist");
-        
-        // Update local state immediately for instant UI update
-        setWishlistItems(prevItems => 
-          prevItems.filter(item => item.wishlistID !== wishlistID)
-        );
-        
-        // Also fetch from server to ensure sync
         await fetchWishlist();
       } else {
-        toast.success("🗑️ Removed from wishlist");
-        await fetchWishlist();
+        if (removedItem) {
+          setWishlistItems(prevItems => [...prevItems, removedItem]);
+        }
+        toast.error("❌ Failed to remove from wishlist");
       }
-    } catch {
-      // Fallback: try alternative endpoint
+    } catch (error) {
       try {
-        await httpDelete(`/customer/removewishlistitem/${wishlistID}`);
+        await httpDelete(`/wishList/${wishlistID}`);
         toast.success("🗑️ Removed from wishlist");
-        
-        setWishlistItems(prevItems => 
-          prevItems.filter(item => item.wishlistID !== wishlistID)
-        );
-        
         await fetchWishlist();
-      } catch {
-        // If all API calls fail, still update UI optimistically
-        setWishlistItems(prevItems => 
-          prevItems.filter(item => item.wishlistID !== wishlistID)
-        );
-        
-        toast.success("🗑️ Removed from wishlist");
-        
-        // Sync with server after a delay
-        setTimeout(() => {
-          fetchWishlist();
-        }, 1000);
+      } catch (error2) {
+        if (removedItem) {
+          setWishlistItems(prevItems => [...prevItems, removedItem]);
+        }
+        toast.error("❌ Failed to remove from wishlist");
       }
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  // Toggle wishlist item (add if not exists, remove if exists)
+  // Toggle wishlist item
   const toggleWishlist = async (product) => {
     const existing = wishlistItems.find(
-      (i) => i.StoreProductID === product.StoreProductID
+      (item) => item.StoreProductID === product.StoreProductID
     );
 
     if (existing) {
@@ -119,8 +146,9 @@ export const WishlistProvider = ({ children }) => {
   };
 
   // Check if product is wishlisted
-  const isWishlisted = (storeProductId) =>
-    wishlistItems.some((i) => i.StoreProductID === storeProductId);
+  const isWishlisted = (storeProductId) => {
+    return wishlistItems.some((item) => item.StoreProductID === storeProductId);
+  };
 
   return (
     <WishlistContext.Provider
@@ -131,6 +159,8 @@ export const WishlistProvider = ({ children }) => {
         removeFromWishlist,
         isWishlisted,
         fetchWishlist,
+        isLoading,
+        wishlistCount: wishlistItems.length,
       }}
     >
       {children}

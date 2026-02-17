@@ -82,6 +82,7 @@ const [productImages, setProductImages] = useState<any[]>([]);
 const [deleteImageId, setDeleteImageId] = useState<number | null>(null);
 const [deleteImageProductId, setDeleteImageProductId] = useState<number | null>(null);
 
+// const [editStoreId, setEditStoreId] = useState<number | null>(null);
 
 
 
@@ -107,7 +108,8 @@ const showPopup = (message: string) => {
 /* ================= API HELPERS ================= */
 
 const apiGetProducts = async () => {
-  const res = await httpGet(`/products/${STORE_ID}`);
+  // const res = await httpGet(`/products/${STORE_ID}`);
+  const res = await httpGet(`/products`);
   return Array.isArray(res?.data?.data) ? res.data.data : [];
 };
 
@@ -540,8 +542,10 @@ const saveNewImages = async () => {
                       <td className="p-2 text-center">
                         <div className="flex justify-center gap-2">
                           <button
-                       onClick={() => navigate(`/products/edit/${p.ProductID}`)}
-
+                      onClick={() => navigate(`/products/edit/${p.ProductID}`)}
+//                           onClick={() => navigate(`/product/edit/${p.ProductID}`, {
+//   state: { storeId: p.StoreID },
+// })}
                         className="
                           text-gray-500
                           hover:text-blue-600
@@ -594,7 +598,7 @@ const saveNewImages = async () => {
           </div>
 
         </div>
-         {totalPages >= 1 && (
+         {totalPages > 1 && (
 
   <div className="flex justify-between items-center px-6 pb-6 mt-4">
     <span className="text-sm text-gray-600 dark:text-gray-400">

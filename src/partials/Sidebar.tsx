@@ -35,8 +35,11 @@ const Sidebar: React.FC<SidebarProps> = ({
   const isorderdetailsRoute = pathname.startsWith("/orderdetails")||
   pathname.startsWith("/delivered");
 
+  const isstoreRoute = pathname.startsWith("/stores")||
+  pathname.startsWith("/store");
+
   useEffect(() => {
-  if (isProductModuleRoute || isorderdetailsRoute ) {
+  if (isProductModuleRoute || isorderdetailsRoute || isstoreRoute ) {
     setSidebarExpanded(true);
   }
 }, [pathname]);
@@ -243,6 +246,7 @@ const Sidebar: React.FC<SidebarProps> = ({
     pathname.startsWith("/orderdetails")||
     pathname.startsWith("/delivered")||
     pathname.startsWith("/stores")||
+    pathname.startsWith("/store") ||
     pathname.startsWith("/rolemanagement")||
     pathname.startsWith("/cart")||
     pathname.startsWith("/pincodemanagement")||

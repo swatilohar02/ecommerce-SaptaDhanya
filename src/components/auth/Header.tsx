@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef } from "react";
 import "../../customer/styles/header.css"; //  STYLES
 import logo from "../../images/logo.png";
@@ -31,6 +30,9 @@ const Header = ({ searchQuery, setSearchQuery }: HeaderProps) => {
   // ================= PINCODE TOOLTIP =================
   const [showTooltip, setShowTooltip] = useState(false);
 
+  // ================= BUY NOW PENDING ACTION =================
+  const [pendingBuyNow, setPendingBuyNow] = useState(null);
+
   //  READ USER ONLY WHEN NEEDED (NO AUTO LOGIN)
   const loadUserFromStorage = () => {
     const stored = localStorage.getItem("user");
@@ -49,6 +51,25 @@ const Header = ({ searchQuery, setSearchQuery }: HeaderProps) => {
     };
     document.addEventListener("mousedown", handleOutside);
     return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
+
+  /* ================= LISTEN FOR OPEN LOGIN MODAL EVENT ================= */
+  useEffect(() => {
+    const handleOpenLoginModal = (event: CustomEvent) => {
+      console.log("Open login modal event received:", event.detail);
+      // Store the product data for after login
+      if (event.detail) {
+        setPendingBuyNow(event.detail);
+      }
+      // Open login modal
+      setAuthMode("login");
+    };
+
+    window.addEventListener('openLoginModal', handleOpenLoginModal as EventListener);
+
+    return () => {
+      window.removeEventListener('openLoginModal', handleOpenLoginModal as EventListener);
+    };
   }, []);
 
   /* ================= PINCODE ================= */
@@ -111,15 +132,37 @@ const Header = ({ searchQuery, setSearchQuery }: HeaderProps) => {
     if (e.target.id === "auth-overlay") setAuthMode(null);
   };
 
+  /* ================= HANDLE LOGIN SUCCESS ================= */
+  const handleLoginSuccess = () => {
+    loadUserFromStorage();
+    setAuthMode(null);
+    
+    // Check if there's a pending buy now action
+    if (pendingBuyNow) {
+      console.log("Processing pending buy now:", pendingBuyNow);
+      const { product } = pendingBuyNow;
+      
+      // Clear the pending action
+      setPendingBuyNow(null);
+      
+      // Navigate to checkout with the product
+      setTimeout(() => {
+        navigate("/Checkout", {
+          state: {
+            isBuyNow: true,
+            product: { ...product, Quantity: 1 },
+          },
+        });
+      }, 100); // Small delay to ensure modal closes properly
+    }
+  };
+
   const renderAuthComponent = () => {
     switch (authMode) {
       case "login":
         return (
           <Login
-            onSuccess={() => {
-              loadUserFromStorage();
-              setAuthMode(null);
-            }}
+            onSuccess={handleLoginSuccess}
             onCreateAccount={() => setAuthMode("signup")}
             onForgotPassword={() => setAuthMode("forgot")}
           />
@@ -127,7 +170,10 @@ const Header = ({ searchQuery, setSearchQuery }: HeaderProps) => {
       case "signup":
         return (
           <Signup
-            onSuccess={() => setAuthMode(null)}
+            onSuccess={() => {
+              loadUserFromStorage();
+              setAuthMode(null);
+            }}
             onLoginClick={() => setAuthMode("login")}
           />
         );
@@ -170,9 +216,6 @@ const Header = ({ searchQuery, setSearchQuery }: HeaderProps) => {
   const handlePincodeMouseLeave = () => {
     setShowTooltip(false);
   };
-
-
-
 
   return (
     <>

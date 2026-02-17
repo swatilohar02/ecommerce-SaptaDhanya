@@ -1,3 +1,5 @@
+//storechange option in edit??
+
 import { useEffect, useState,useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Sidebar from "../../partials/Sidebar";
@@ -12,7 +14,7 @@ import {
 } from "../../services/http.service";
 import { getLoggedInUser } from "../../services/http.service";
 import CategoryModal from "../pages/CategoryModal";
-
+// import { useLocation } from "react-router-dom";
 
 interface Category {
   CategoryID: number;
@@ -54,6 +56,9 @@ const STORE_ID =
   loggedInUser?.storeID ??
   0;
 
+
+
+
 const toMySQLDateTime = () => {
   const d = new Date();
   return d.toISOString().slice(0, 19).replace("T", " ");
@@ -62,6 +67,10 @@ const toMySQLDateTime = () => {
 const ProductForm = ({ mode }: { mode: Mode }) => {
   const { id } = useParams();
   const navigate = useNavigate();
+
+//   const location = useLocation();
+// const editStoreIdFromState = location.state?.storeId;
+// const [editStoreId, setEditStoreId] = useState<number | null>(null);
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [step, setStep] = useState<Step>(1);
@@ -161,16 +170,20 @@ const validateStep2 = () => {
 };
 
 
+// const validateStep3 = () => {
+//   const e: any = {};
+
+//   if (!productData.StoreID)
+//     e.StoreID = "Store selection is mandatory";
+
+//   setStepErrors(e);
+//   return Object.keys(e).length === 0;
+// };
+
 const validateStep3 = () => {
-  const e: any = {};
-
-  if (!productData.StoreID)
-    e.StoreID = "Store selection is mandatory";
-
-  setStepErrors(e);
-  return Object.keys(e).length === 0;
+  setStepErrors({});
+  return true;
 };
-
 
 const validateStep4 = () => {
   if (!imageFile && !imagePreview) {
@@ -212,6 +225,10 @@ const showPopup = (message: string) => {
   setTimeout(() => setPopupMessage(""), 5000); 
 };
 
+const finalStoreId =
+  productData.StoreID && productData.StoreID > 0
+    ? productData.StoreID
+    : STORE_ID;
 
   /* ================= API HELPERS (UNCHANGED) ================= */
 
@@ -446,59 +463,144 @@ const apiStores = async () => {
   productData.SubProduct > 0 &&
   productData.Unit.trim();
 
-  const handleNext = async () => {
-  if (mode === "ADD") {
+//   const handleNext = async () => {
+//   if (mode === "ADD") {
+//     const res = await apiCreateProduct({
+//       ...productData,
+//       StoreID: STORE_ID,
+//       ProfileUrl: "",
+//       CreatedDate: toMySQLDateTime(),
+//       UpdatedDate: toMySQLDateTime(),
+//     });
+
+//     const productId = res?.data?.ProductID;
+
+//     if (!productId) {
+//       alert("Product created but ProductID not returned");
+//       return;
+//     }
+
+//     setCreatedProductId(productId);
+
+//     setProductData(prev => ({
+//       ...prev,
+//       ProductID: productId,
+//     }));
+//   }
+
+//   setStep(2);
+
+
+// };
+
+  /* ================= IMAGE UPLOAD ================= */
+
+// const handleFinalSave = async (closeAfterSave: boolean) => {
+//   if (!productData.ProductID) {
+//     alert("ProductID missing");
+//     return;
+//   }
+
+//   let profileUrl = productData.ProfileUrl;
+
+//   // Upload image if new
+//   if (imageFile) {
+//     profileUrl = await httpUploadImage(
+//       productData.ProductID,
+//       imageFile,
+//       "product"
+//     );
+//   }
+
+//   // Save / Update product
+//   await apiUpdateProduct({
+//     ProductID: productData.ProductID,
+//     StoreID: finalStoreId,
+//     CategoryID: productData.CategoryID,
+//     BrandID: productData.BrandID,
+//     ProductName: productData.ProductName,
+//     SubProduct: productData.SubProduct,
+//     Descriptions: productData.Descriptions,
+//     Rate: productData.Rate,
+//     Unit: productData.Unit,
+//     Quantity: productData.Quantity,
+//     Discounts: productData.Discounts,
+//     Cgst: productData.Cgst,
+//     Sgst: productData.Sgst,
+//     VendorInfoID: productData.VendorInfoID ?? 0,
+//     IsReturnable: productData.IsReturnable,
+//     IsCancellable: productData.IsCancellable,
+//     IsDeleted: 0,
+//     ProfileUrl: profileUrl,
+//     UpdatedBy: 1,
+//     UpdatedDate: toMySQLDateTime(),
+//   });
+
+//   showPopup(
+//     closeAfterSave
+//       ? "Product saved successfully"
+//       : "Product saved. You can continue editing."
+//   );
+
+//   // ONLY close form if required
+//   if (closeAfterSave) {
+//     setTimeout(() => {
+//       navigate("/productmanagement");
+//     }, 500);
+//   }
+// };
+const handleFinalSave = async (closeAfterSave: boolean) => {
+  let productId = productData.ProductID;
+
+  // 🔹 CREATE PRODUCT (only once, ADD mode)
+  if (mode === "ADD" && !productId) {
     const res = await apiCreateProduct({
-      ...productData,
-      StoreID: STORE_ID,
+      StoreID: finalStoreId,
+      CategoryID: productData.CategoryID,
+      BrandID: productData.BrandID,
+      ProductName: productData.ProductName,
+      SubProduct: productData.SubProduct,
+      Descriptions: productData.Descriptions,
+      Rate: productData.Rate,
+      Unit: productData.Unit,
+      Quantity: productData.Quantity,
+      Discounts: productData.Discounts,
+      Cgst: productData.Cgst,
+      Sgst: productData.Sgst,
+      VendorInfoID: productData.VendorInfoID ?? 0,
+      IsReturnable: productData.IsReturnable,
+      IsCancellable: productData.IsCancellable,
+      IsDeleted: 0,
       ProfileUrl: "",
+      CreatedBy: 1,
       CreatedDate: toMySQLDateTime(),
       UpdatedDate: toMySQLDateTime(),
     });
 
-    const productId = res?.data?.ProductID;
+    productId = res?.ProductID || res?.data?.ProductID;
 
     if (!productId) {
-      alert("Product created but ProductID not returned");
+      alert("Failed to create product");
       return;
     }
 
-    setCreatedProductId(productId);
-
+    // store ProductID locally
     setProductData(prev => ({
       ...prev,
       ProductID: productId,
     }));
   }
 
-  setStep(2);
-
-
-};
-
-  /* ================= IMAGE UPLOAD ================= */
-
-const handleFinalSave = async (closeAfterSave: boolean) => {
-  if (!productData.ProductID) {
-    alert("ProductID missing");
-    return;
-  }
-
+  // 🔹 IMAGE UPLOAD
   let profileUrl = productData.ProfileUrl;
-
-  // Upload image if new
   if (imageFile) {
-    profileUrl = await httpUploadImage(
-      productData.ProductID,
-      imageFile,
-      "product"
-    );
+    profileUrl = await httpUploadImage(productId!, imageFile, "product");
   }
 
-  // Save / Update product
+  // 🔹 UPDATE PRODUCT
   await apiUpdateProduct({
-    ProductID: productData.ProductID,
-    StoreID: STORE_ID,
+    ProductID: productId,
+    StoreID: finalStoreId,
     CategoryID: productData.CategoryID,
     BrandID: productData.BrandID,
     ProductName: productData.ProductName,
@@ -519,17 +621,10 @@ const handleFinalSave = async (closeAfterSave: boolean) => {
     UpdatedDate: toMySQLDateTime(),
   });
 
-  showPopup(
-    closeAfterSave
-      ? "Product saved successfully"
-      : "Product saved. You can continue editing."
-  );
+  showPopup("Product saved successfully");
 
-  // ONLY close form if required
   if (closeAfterSave) {
-    setTimeout(() => {
-      navigate("/productmanagement");
-    }, 500);
+    setTimeout(() => navigate("/productmanagement"), 500);
   }
 };
 
@@ -547,9 +642,7 @@ const isStep1Complete =
 const isStep2Complete =
   productData.Rate > 0;
 
-const isStep3Complete =
-  productData.StoreID > 0 &&
-  (!isVendorProduct || productData.VendorInfoID > 0);
+const isStep3Complete = true;
 
 const isStep4Complete =
   Boolean(imageFile || imagePreview);
@@ -659,7 +752,7 @@ const isFormComplete =
 
       <div className="grid grid-cols-2 gap-4">
 
-  {/* Category */}
+ 
  {/* Category */}
 <div className="space-y-1 relative">
   <label className="text-xs font-medium text-gray-600">
@@ -684,7 +777,7 @@ const isFormComplete =
   {categoryOpen && (
   <div className="absolute z-50 mt-1 w-full bg-white border rounded shadow max-h-48 overflow-y-auto">
 
-    {/* ➕ ADD CATEGORY */}
+    {/* ADD CATEGORY */}
     <div
       onClick={() => {
         setCategoryOpen(false);
@@ -834,20 +927,21 @@ const isFormComplete =
     </select>
   </div>
 
-</div>
+
 {/* Product Exists Warning */}
 {checkingProduct && (
   <p className="text-sm text-gray-500">
-    {/* Checking product availability... */}
+    Checking product availability...
   </p>
 )}
- {showDuplicateError && (
+ {productExists && (
   <div className="mt-3 text-sm text-red-600 flex items-center gap-2">
     ⚠️ Product already exists with the same Category, Brand, Name, Weight and Unit.
   </div>
 )}
 
 
+</div>
 <div className="flex justify-end">
    
 
@@ -855,7 +949,7 @@ const isFormComplete =
   onClick={() => {
     setShowDuplicateError(false);
     if (!validateStep1()) return;
-    handleNext();
+    setStep(2);
   }}
   disabled={!isStep1Complete}
   className={`px-6 py-2 rounded text-white ${
@@ -1055,7 +1149,7 @@ const isFormComplete =
         IsReturnable: productData.IsReturnable ? 0 : 1,
       })
     }
-    className={`w-11 h-6 rounded-full transition ${
+    className={` ml-2 w-11 h-6 rounded-full transition ${
       productData.IsReturnable ? "bg-yellow-400" : "bg-gray-400"
     }`}
   >
@@ -1080,7 +1174,7 @@ const isFormComplete =
         IsCancellable: productData.IsCancellable ? 0 : 1,
       })
     }
-    className={`w-11 h-6 rounded-full transition ${
+    className={`ml-2 w-11 h-6 rounded-full transition ${
       productData.IsCancellable ? "bg-yellow-400" : "bg-gray-400"
     }`}
   >
@@ -1100,7 +1194,7 @@ const isFormComplete =
   <button
     type="button"
     onClick={() => setIsVendorProduct(!isVendorProduct)}
-    className={`w-11 h-6 rounded-full transition ${
+    className={`ml-2 w-11 h-6 rounded-full transition ${
       isVendorProduct ? "bg-yellow-400" : "bg-gray-400"
     }`}
   >
@@ -1223,18 +1317,14 @@ const isFormComplete =
       
  <button
   onClick={() => {
-    if (!validateStep3()) return;
+    validateStep3(); // optional, but keeps structure consistent
     setStep(4);
   }}
-  disabled={!isStep3Complete}
-  className={`px-6 py-2 rounded text-white ${
-    !isStep3Complete
-      ? "bg-gray-400 cursor-not-allowed"
-      : "bg-green-700 hover:bg-green-800"
-  }`}
+  className="px-6 py-2 rounded text-white bg-green-700 hover:bg-green-800"
 >
   Next
 </button>
+
 
     </div>
   </div>

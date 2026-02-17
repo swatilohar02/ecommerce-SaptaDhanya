@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { httpGet, httpPost, httpDelete ,httpPut } from "../../services/http.service"; 
+import { toast } from 'react-toastify';
+import { httpGet, httpPost, httpPut } from "../../services/http.service"; 
 import "../styles/addressModal.css";
 
 const AddressModal = ({ userId, address, onClose, onSaved }) => {
@@ -21,7 +22,6 @@ const AddressModal = ({ userId, address, onClose, onSaved }) => {
     DefaultAddress: 0,
   });
 
-  /* ================= INIT ================= */
   useEffect(() => {
     loadPincodes();
   }, []);
@@ -29,19 +29,29 @@ const AddressModal = ({ userId, address, onClose, onSaved }) => {
   useEffect(() => {
     if (address) {
       setForm({
-        ...address,
-        UserAddressID: address.UserAddressID,
+        UserAddressID: address.UserAddressID || 0,
+        FullName: address.FullName || "",
+        MobileNumber: address.MobileNumber || "",
+        PincodeID: address.PincodeID || "",
+        FlatHouseNoBuilding: address.FlatHouseNoBuilding || "",
+        AreaStreetSectorVillage: address.AreaStreetSectorVillage || "",
+        Landmark: address.Landmark || "",
+        TownCity: address.TownCity || "",
+        State: address.State || "",
         DefaultAddress: address.DefaultAddress || 0,
       });
     }
   }, [address]);
 
   const loadPincodes = async () => {
-    const res = await httpGet("/pincodes");
-    setPincodes(res.data?.data || []);
+    try {
+      const res = await httpGet("/pincode");
+      setPincodes(res.data?.data || []);
+    } catch (err) {
+      toast.error("Error loading pincodes");
+    }
   };
 
-  /* ================= PINCODE AUTOFILL ================= */
   const applyPincodeDetails = (pincodeID) => {
     const selected = pincodes.find(
       p => String(p.PincodeID) === String(pincodeID)
@@ -52,17 +62,15 @@ const AddressModal = ({ userId, address, onClose, onSaved }) => {
     setForm(prev => ({
       ...prev,
       PincodeID: pincodeID,
-      AreaStreetSectorVillage: selected.AreaStreetSectorVillage || "",
-      TownCity: selected.TownCity || "",
-      State: selected.State || "",
+      AreaStreetSectorVillage: selected.AreaStreetSectorVillage || prev.AreaStreetSectorVillage || "",
+      TownCity: selected.TownCity || prev.TownCity || "",
+      State: selected.State || prev.State || "",
     }));
   };
 
-  /* ================= CHANGE ================= */
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
 
-    // Special handling for pincode
     if (name === "PincodeID") {
       applyPincodeDetails(value);
       return;
@@ -74,29 +82,55 @@ const AddressModal = ({ userId, address, onClose, onSaved }) => {
     }));
   };
 
-  /* ================= SAVE ================= */
   const handleSave = async () => {
     setLoading(true);
 
+    if (!form.FullName.trim()) {
+      toast.error("Please enter full name");
+      setLoading(false);
+      return;
+    }
+    if (!form.MobileNumber.trim()) {
+      toast.error("Please enter mobile number");
+      setLoading(false);
+      return;
+    }
+    if (!form.PincodeID) {
+      toast.error("Please select a pincode");
+      setLoading(false);
+      return;
+    }
+
     const payload = {
-      ...form,
-      UserID: userId,
+      UserAddressID: isEdit ? form.UserAddressID : 0,
+      FullName: form.FullName,
+      MobileNumber: form.MobileNumber,
+      PincodeID: form.PincodeID,
+      FlatHouseNoBuilding: form.FlatHouseNoBuilding,
+      AreaStreetSectorVillage: form.AreaStreetSectorVillage,
+      Landmark: form.Landmark || "",
+      TownCity: form.TownCity,
+      State: form.State,
+      DefaultAddress: form.DefaultAddress,
+      IsDeleted: 0,
       CreatedBy: userId,
       UpdatedBy: userId,
-      IsDeleted: 0,
+      UserID: userId,
     };
 
     try {
       if (isEdit) {
-        await httpPut(`/user-addresses/${form.UserAddressID}`, payload);
+        await httpPut("/userAddress", payload);
+        toast.success("Address updated!");
       } else {
-        await httpPost("/user-addresses", payload);
+        await httpPost("/userAddress", payload);
+        toast.success("Address added!");
       }
 
       onSaved();
       onClose();
     } catch (err) {
-      alert("Failed to save address");
+      toast.error("Failed to save address");
     } finally {
       setLoading(false);
     }
@@ -105,13 +139,11 @@ const AddressModal = ({ userId, address, onClose, onSaved }) => {
   return (
     <div className="address-modal-overlay">
       <div className="address-modal">
-        {/* HEADER */}
         <div className="address-modal-header">
           <h2>{isEdit ? "Edit Address" : "Add New Address"}</h2>
           <span className="close-btn" onClick={onClose}>×</span>
         </div>
 
-        {/* FORM */}
         <div className="address-form">
           <div className="form-row">
             <div className="form-group">
@@ -120,6 +152,7 @@ const AddressModal = ({ userId, address, onClose, onSaved }) => {
                 name="FullName"
                 value={form.FullName}
                 onChange={handleChange}
+                placeholder="Enter full name"
               />
             </div>
 
@@ -129,6 +162,7 @@ const AddressModal = ({ userId, address, onClose, onSaved }) => {
                 name="MobileNumber"
                 value={form.MobileNumber}
                 onChange={handleChange}
+                placeholder="Enter mobile number"
               />
             </div>
           </div>
@@ -156,6 +190,7 @@ const AddressModal = ({ userId, address, onClose, onSaved }) => {
                 name="FlatHouseNoBuilding"
                 value={form.FlatHouseNoBuilding}
                 onChange={handleChange}
+                placeholder="Enter house/flat no"
               />
             </div>
           </div>
@@ -167,6 +202,7 @@ const AddressModal = ({ userId, address, onClose, onSaved }) => {
                 name="AreaStreetSectorVillage"
                 value={form.AreaStreetSectorVillage}
                 onChange={handleChange}
+                placeholder="Enter area/street"
               />
             </div>
 
@@ -176,6 +212,7 @@ const AddressModal = ({ userId, address, onClose, onSaved }) => {
                 name="Landmark"
                 value={form.Landmark}
                 onChange={handleChange}
+                placeholder="Enter landmark (optional)"
               />
             </div>
           </div>
@@ -187,6 +224,8 @@ const AddressModal = ({ userId, address, onClose, onSaved }) => {
                 name="TownCity"
                 value={form.TownCity}
                 onChange={handleChange}
+                placeholder="Enter city"
+                readOnly={!!form.PincodeID}
               />
             </div>
 
@@ -196,6 +235,8 @@ const AddressModal = ({ userId, address, onClose, onSaved }) => {
                 name="State"
                 value={form.State}
                 onChange={handleChange}
+                placeholder="Enter state"
+                readOnly={!!form.PincodeID}
               />
             </div>
           </div>
@@ -203,6 +244,7 @@ const AddressModal = ({ userId, address, onClose, onSaved }) => {
           <div className="checkbox-row">
             <input
               type="checkbox"
+              id="defaultAddress"
               checked={form.DefaultAddress === 1}
               onChange={(e) =>
                 setForm(prev => ({
@@ -211,7 +253,7 @@ const AddressModal = ({ userId, address, onClose, onSaved }) => {
                 }))
               }
             />
-            <span>Make this my default address</span>
+            <label htmlFor="defaultAddress">Make this my default address</label>
           </div>
 
           <button
@@ -219,7 +261,7 @@ const AddressModal = ({ userId, address, onClose, onSaved }) => {
             onClick={handleSave}
             disabled={loading}
           >
-            {loading ? "Saving..." : isEdit ? "Save Address" : "Add Address"}
+            {loading ? "Saving..." : (isEdit ? "Update Address" : "Add Address")}
           </button>
         </div>
       </div>
