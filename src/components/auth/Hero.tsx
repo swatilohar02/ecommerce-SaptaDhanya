@@ -1,5 +1,3 @@
-
-
 import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import "../../customer/styles/hero.css"; //  STYLES
@@ -9,6 +7,7 @@ import { API_BASE_URL_Image } from "../../services/http.service";
 const Hero = () => {
   const [offers, setOffers] = useState([]);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
   const containerRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
@@ -39,6 +38,16 @@ const Hero = () => {
     fetchOffers();
   }, []);
 
+  /* CHECK MOBILE VIEWPORT */
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth <= 768);
+    };
+    
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   /* AUTO SLIDER */
   useEffect(() => {
     if (!offers.length) return;
@@ -61,6 +70,9 @@ const Hero = () => {
   // Prepare slides for smooth wrap-around
   const slides = [...offers, ...offers.slice(0, 2)];
 
+  // Calculate transform percentage based on screen size
+  const transformPercentage = isMobile ? 100 : 50;
+
   return (
     <section className="banner-hero">
       <button className="arrow left-arrow" onClick={handlePrev}>❮</button>
@@ -70,7 +82,7 @@ const Hero = () => {
           className="hero-cards-container"
           ref={containerRef}
           style={{
-            transform: `translateX(-${activeIndex * 50}%)`,
+            transform: `translateX(-${activeIndex * transformPercentage}%)`,
             transition: "transform 0.5s ease-in-out"
           }}
         >

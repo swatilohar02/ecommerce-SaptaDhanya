@@ -1,175 +1,454 @@
+/* ==============================
+   PINCODE MODAL - MODERN THEME
+   MATCHING PRODUCT DETAILS & CART
+   ============================== */
+
+/* -------------------- PINCODE OVERLAY -------------------- */
 .pincode-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.55);
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: 999999;
   animation: fadeIn 0.3s ease;
+  padding: 15px;
+  box-sizing: border-box;
 }
 
 @keyframes fadeIn {
-  from { opacity: 0 }
-  to { opacity: 1 }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
+/* -------------------- PINCODE MODAL -------------------- */
 .pincode-modal {
-  width: 420px;
-  background: #fff;
-  border-radius: 6px;
+  width: 100%;
+  max-width: 480px;
+  background: white;
+  border-radius: 24px;
   overflow: hidden;
-   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
-  animation: slideUp 0.35s ease;
-  
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  animation: slideDown 0.35s ease;
+  margin: 0 auto;
+  border: 1px solid rgba(255, 255, 255, 0.5);
 }
 
-@keyframes slideUp {
-  from { transform: translateY(20px); opacity: 0 }
-  to { transform: translateY(0); opacity: 1 }
+@keyframes slideDown {
+  from { transform: translateY(-30px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
 }
 
+/* -------------------- HEADER -------------------- */
 .pincode-header {
-  background: linear-gradient(135deg, #c9b037, #d8c56c);
-  color: #fff;
-  padding: 18px;
+  background: linear-gradient(135deg, #163d33, #1a4a3d);
+  color: white;
+  padding: 20px 24px;
   font-size: 18px;
   font-weight: 600;
   display: flex;
   justify-content: space-between;
-  
+  align-items: center;
+}
+
+.pincode-header h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  background: linear-gradient(135deg, #ffffff, #f0f0f0);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .close {
   cursor: pointer;
-  font-size: 18px;
+  font-size: 20px;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: all 0.2s ease;
+  color: white;
+  background: rgba(255, 255, 255, 0.1);
 }
 
+.close:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: rotate(90deg);
+}
+
+/* -------------------- SEARCH BAR -------------------- */
 .pincode-search {
   display: flex;
   align-items: center;
-  padding: 14px;
-  border-bottom: 1px solid #eee;
+  padding: 16px 20px;
+  border-bottom: 1px solid #e2e8f0;
+  background: white;
+  gap: 12px;
+}
+
+.search-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #163d33;
+  font-size: 20px;
+  width: 24px;
+  height: 24px;
+}
+
+.pincode-search svg {
+  color: #163d33;
+  width: 20px;
+  height: 20px;
 }
 
 .pincode-search input {
   border: none;
-  outline: none;
+  outline: none !important;
   flex: 1;
-  font-size: 14px;
-  padding-left: 10px;
+  font-size: 15px;
+  padding: 8px 0;
+  width: 100%;
+  background: transparent;
+  font-weight: 500;
+  color: #1e293b;
+  box-shadow: none !important;
 }
 
+.pincode-search input::placeholder {
+  color: #94a3b8;
+  font-weight: 400;
+}
+
+.pincode-search input:focus {
+  outline: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* -------------------- PINCODE LIST -------------------- */
 .pincode-list {
-  max-height: 300px;
+  max-height: 350px;
   overflow-y: auto;
+  background: white;
+  -webkit-overflow-scrolling: touch;
 }
 
-/* ---- PINCODE ITEM (CLEAN – NO BORDER BOX) ---- */
+/* Custom scrollbar */
+.pincode-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.pincode-list::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 10px;
+}
+
+.pincode-list::-webkit-scrollbar-thumb {
+  background: #163d33;
+  border-radius: 10px;
+}
+
+.pincode-list::-webkit-scrollbar-thumb:hover {
+  background: #1a4a3d;
+}
+
+/* -------------------- PINCODE ITEM -------------------- */
 .pincode-item {
   display: flex;
-  gap: 12px;
-  padding: 14px;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 18px 20px;
   cursor: pointer;
-  border-bottom: 1px solid #eee;
-  transition: background 0.2s ease;
-  border-radius: 6px;
-  border-left: none;
-  box-shadow: none;
+  border-bottom: 1px solid #f1f5f9;
+  transition: all 0.3s ease;
+  min-height: 80px;
+  width: 100%;
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+}
+
+.pincode-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  width: 3px;
+  background: #163d33;
+  transform: scaleY(0);
+  transition: transform 0.3s ease;
+  z-index: 1;
 }
 
 .pincode-item:hover {
-  background: #f9f9f9;
+  background: #f8fafc;
+  transform: translateX(5px);
+}
+
+.pincode-item:hover::before {
+  transform: scaleY(1);
 }
 
 .pincode-item.active {
-  background: #fff9d6;
+  background: #f0fdf4;
 }
 
-/* ---- LOCATION ICON ---- */
+.pincode-item.active::before {
+  transform: scaleY(1);
+}
+
+.pincode-item.active:hover {
+  background: #e6f7e9;
+}
+
+/* Location icon */
 .pin-icon {
-  font-size: 23px;
+  font-size: 24px;
+  color: #163d33;
+  flex-shrink: 0;
   margin-top: 2px;
-  color: #c9b037;
+  filter: drop-shadow(0 2px 4px rgba(22, 61, 51, 0.2));
+  position: relative;
+  z-index: 2;
 }
 
-/* ---- ADDRESS TEXT (NOT PINCODE) ---- */
-.address-text {
-  font-size: 14px;
-  font-weight: 500;
-  color: #222;
+/* Pincode number */
+.pincode-number {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #163d33;
   line-height: 1.3;
+  position: relative;
+  z-index: 2;
 }
 
-.address-subtext {
-  font-size: 12px;
-  color: #777;
+/* Address text */
+.pincode-address {
+  font-size: 14px;
+  color: #64748b;
+  line-height: 1.6;
+  word-break: break-word;
+  white-space: normal;
+  position: relative;
+  z-index: 2;
 }
 
-/* ---- SUBMIT BUTTON ---- */
+/* -------------------- SUBMIT BUTTON -------------------- */
 .submit-btn {
   width: 100%;
-  padding: 16px;
+  padding: 18px 24px;
   font-size: 16px;
+  font-weight: 600;
   border: none;
   cursor: not-allowed;
-  background: #ddd;
-  color: #888;
+  background: #e2e8f0;
+  color: #94a3b8;
   transition: all 0.3s ease;
+  letter-spacing: 0.5px;
+  border-top: 1px solid #e2e8f0;
+  position: relative;
+  z-index: 5;
 }
 
 .submit-btn.enabled {
-  background: linear-gradient(135deg, #c9b037, #d8c56c);
-  color: #000;
+  background: linear-gradient(135deg, #163d33, #1a4a3d);
+  color: white;
   cursor: pointer;
+  box-shadow: 0 -4px 10px -4px rgba(22, 61, 51, 0.2);
 }
 
 .submit-btn.enabled:hover {
-  background: linear-gradient(135deg, #bfa52e, #c9b037);
+  background: linear-gradient(135deg, #1a4a3d, #0f2c24);
+  transform: translateY(-2px);
+  box-shadow: 0 -6px 15px -4px rgba(22, 61, 51, 0.3);
 }
 
-
-
-
-
-
-
-.pincode-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-
-  padding: 10px 18px;
-  border-radius: 6px;
-
-  background: linear-gradient(135deg, #ffffff, #f8f8f8);
-  border: 1px solid #eaeaea;
-
-  font-size: 14px;
-  font-weight: 600;
-  color: #222;
-
-  cursor: pointer;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
-
-  transition: all 0.25s ease;
+.submit-btn.enabled:active {
+  transform: scale(0.98);
 }
 
-.pincode-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.18);
+/* Loading state */
+.loading-text {
+  text-align: center;
+  padding: 40px 20px;
+  color: #64748b;
+  font-size: 15px;
+  animation: pulse 1.5s ease-in-out infinite;
 }
 
-.pincode-btn:active {
-  transform: translateY(0);
-  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.14);
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
 }
 
-.pincode-icon {
-  font-size: 16px;
-  color: #c9b037;
+.no-results {
+  text-align: center;
+  padding: 40px 20px;
+  color: #94a3b8;
+  font-size: 15px;
 }
 
-.pincode-text {
-  letter-spacing: 0.3px;
+/* -----------------=== MOBILE RESPONSIVE ===----------------- */
+@media (max-width: 480px) {
+  .pincode-overlay {
+    padding: 10px;
+    align-items: flex-start;
+    padding-top: 20px;
+  }
+  
+  .pincode-modal {
+    max-width: 100%;
+    border-radius: 20px;
+    animation: slideDownMobile 0.3s ease;
+    margin-top: 0;
+  }
+  
+  @keyframes slideDownMobile {
+    from { transform: translateY(-100%); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  
+  .pincode-header {
+    padding: 16px 18px;
+  }
+  
+  .pincode-header h3 {
+    font-size: 18px;
+  }
+  
+  .close {
+    width: 32px;
+    height: 32px;
+    font-size: 18px;
+  }
+  
+  .pincode-search {
+    padding: 12px 16px;
+  }
+  
+  .pincode-search input {
+    font-size: 14px;
+  }
+  
+  .search-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+  
+  .pincode-item {
+    padding: 16px;
+    min-height: 70px;
+  }
+  
+  .pincode-number {
+    font-size: 16px;
+  }
+  
+  .pincode-address {
+    font-size: 13px;
+  }
+  
+  .submit-btn {
+    padding: 16px;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 360px) {
+  .pincode-overlay {
+    padding: 5px;
+    padding-top: 15px;
+  }
+  
+  .pincode-header {
+    padding: 14px;
+  }
+  
+  .pincode-header h3 {
+    font-size: 16px;
+  }
+  
+  .pincode-item {
+    padding: 14px;
+    gap: 12px;
+    min-height: 65px;
+  }
+  
+  .pin-icon {
+    font-size: 22px;
+  }
+  
+  .pincode-number {
+    font-size: 15px;
+    margin-bottom: 4px;
+  }
+  
+  .pincode-address {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  
+  .submit-btn {
+    padding: 14px;
+    font-size: 14px;
+  }
+}
+
+/* Landscape mode */
+@media (max-height: 600px) and (orientation: landscape) {
+  .pincode-overlay {
+    align-items: center;
+    padding: 10px;
+  }
+  
+  .pincode-modal {
+    max-height: 90vh;
+  }
+  
+  .pincode-list {
+    max-height: 50vh;
+  }
+}
+
+/* Touch device optimizations */
+@media (hover: none) and (pointer: coarse) {
+  .pincode-item:hover {
+    background: transparent;
+    transform: none;
+  }
+  
+  .pincode-item.active {
+    background: #f0fdf4;
+  }
+  
+  .close:hover {
+    background: rgba(255, 255, 255, 0.1);
+    transform: none;
+  }
+}
+
+/* Fix for very small screens in landscape */
+@media (max-width: 640px) and (orientation: landscape) {
+  .pincode-overlay {
+    align-items: center;
+    padding: 10px;
+  }
+  
+  .pincode-modal {
+    max-width: 90%;
+  }
+  
+  .pincode-list {
+    max-height: 40vh;
+  }
 }

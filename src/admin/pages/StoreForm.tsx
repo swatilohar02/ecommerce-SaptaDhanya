@@ -1,10 +1,12 @@
+
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Sidebar from "../../partials/Sidebar";
 import Header from "../../partials/Header";
-import { httpGet, httpPost,httpPut } from "../../services/http.service";
+import { httpGet, httpPost, httpPut } from "../../services/http.service";
 import { useParams } from "react-router-dom";
 import { useLocation } from "react-router-dom";
+import MapPickerModal from "./MapPicker";
 
 type Mode = "ADD" | "EDIT";
 type Step = 1 | 2 | 3 | 4 | 5;
@@ -12,9 +14,8 @@ type Step = 1 | 2 | 3 | 4 | 5;
 interface StoreType {
   UserTypeID: number;
   UserType: string;
-  RoleId: number; 
+  RoleId: number;
 }
-
 
 interface Pincode {
   PincodeID: number;
@@ -22,36 +23,38 @@ interface Pincode {
   AreaStreetSectorVillage: string;
 }
 
-
-
 const toMySQLDateTime = () => {
   const d = new Date();
   return d.toISOString().slice(0, 19).replace("T", " ");
 };
-const StoreForm = ({ mode }: { mode: Mode }) => {
-   const { id } = useParams();
-const isEdit = mode === "EDIT" && Boolean(id);
 
-const storeId = id || localStorage.getItem("StoreID");
+const StoreForm = ({ mode }: { mode: Mode }) => {
+  const { id } = useParams();
+  const isEdit = mode === "EDIT" && Boolean(id);
+  const storeId = id || localStorage.getItem("StoreID");
 
   const navigate = useNavigate();
+  const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [step, setStep] = useState<Step>(1);
   const [storeTypes, setStoreTypes] = useState<StoreType[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingStore, setLoadingStore] = useState(isEdit);
+  const [pincodes, setPincodes] = useState<Pincode[]>([]);
+  const [pincodeOpen, setPincodeOpen] = useState(false);
+  const [roles, setRoles] = useState<{ RoleID: number; RoleName: string }[]>([]);
 
-const [pincodes, setPincodes] = useState<Pincode[]>([]);
-const [pincodeOpen, setPincodeOpen] = useState(false);
-const [roles, setRoles] = useState<{ RoleID: number; RoleName: string }[]>([]);
+  // Map modal state
+  const [isMapModalOpen, setIsMapModalOpen] = useState(false);
+  const [locationSelected, setLocationSelected] = useState(false);
 
-// Success popup
-const [popupMessage, setPopupMessage] = useState("");
+  // Success popup
+  const [popupMessage, setPopupMessage] = useState("");
 
-const showPopup = (message: string) => {
-  setPopupMessage(message);
-  setTimeout(() => setPopupMessage(""), 2000);
-};
+  const showPopup = (message: string) => {
+    setPopupMessage(message);
+    setTimeout(() => setPopupMessage(""), 2000);
+  };
 
   const [form, setForm] = useState({
     StoreName: "",
@@ -75,1261 +78,1316 @@ const showPopup = (message: string) => {
     Description: "",
   });
 
-const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   const [inchargeForm, setInchargeForm] = useState({
-  MobileNumber: "",
-  FullName: "",
-  Email: "",
-  Password: "",
-});
+    MobileNumber: "",
+    FullName: "",
+    Email: "",
+    Password: "",
+  });
 
-const [mobileExists, setMobileExists] = useState(false);
-const [checkingMobile, setCheckingMobile] = useState(false);
+  const [mobileExists, setMobileExists] = useState(false);
+  const [checkingMobile, setCheckingMobile] = useState(false);
+  const [existingUser, setExistingUser] = useState<any>(null);
+  const [userRoleType, setUserRoleType] = useState<"CUSTOMER" | "OTHER" | null>(null);
+  const [showConvertWarning, setShowConvertWarning] = useState(false);
 
-  /* ================= LOAD ================= */
-  
+  /* ================= HANDLE MAP LOCATION SELECT ================= */
+  const handleLocationSelect = (locationData: any) => {
+    console.log("Map modal returned data:", locationData);
 
-const location = useLocation();
+    // Update form with coordinates
+    const updates: any = {
+      Latitude: String(locationData.Latitude),
+      Longitude: String(locationData.Longitude),
+    };
 
-useEffect(() => {
-  if (location.state?.Latitude && location.state?.Longitude) {
+    // Auto-fill address fields from map picker data
+    if (locationData.complete_address) {
+      // Extract house/building number from complete address (first part)
+      const addressParts = locationData.complete_address.split(',');
+      if (addressParts.length > 0) {
+        updates.FlatHouseNoBuilding = addressParts[0].trim();
+      }
+    }
+
+    // Set Area/Street from area field
+    if (locationData.area) {
+      updates.AreaStreetSectorVillage = locationData.area;
+    }
+
+    // Set Town/City from city field
+    if (locationData.city) {
+      updates.TownCity = locationData.city;
+    }
+
+    // Set State from state field
+    if (locationData.state) {
+      updates.State = locationData.state;
+    }
+
+    // Find and set PincodeID based on postal code
+    if (locationData.postal_code && pincodes.length > 0) {
+      const matchedPincode = pincodes.find(
+        p => String(p.Pincode) === locationData.postal_code
+      );
+      if (matchedPincode) {
+        updates.PincodeID = matchedPincode.PincodeID;
+      }
+    }
+
+    // Update form with all address fields
     setForm(prev => ({
       ...prev,
-      Latitude: String(location.state.Latitude),
-      Longitude: String(location.state.Longitude),
+      ...updates
     }));
-  }
-}, [location.state]);
+
+    // Set location selected flag
+    setLocationSelected(true);
+
+    // Clear any existing errors for these fields
+    setErrors(prev => {
+      const newErrors = { ...prev };
+      delete newErrors.FlatHouseNoBuilding;
+      delete newErrors.AreaStreetSectorVillage;
+      delete newErrors.TownCity;
+      delete newErrors.State;
+      delete newErrors.PincodeID;
+      return newErrors;
+    });
+
+    // Close the modal
+    setIsMapModalOpen(false);
+  };
 
   useEffect(() => {
-  const loadRoles = async () => {
-    try {
-      const res = await httpGet("/role"); 
-      if (res?.data?.success === 1) {
-        setRoles(res.data.data);
+    const loadRoles = async () => {
+      try {
+        const res = await httpGet("/role");
+        if (res?.data?.success === 1) {
+          setRoles(res.data.data);
+        }
+      } catch (err) {
+        console.error("Failed to load roles", err);
       }
-    } catch (err) {
-      console.error("Failed to load roles", err);
-    }
-  };
+    };
+    loadRoles();
+  }, []);
 
-  loadRoles();
-}, []);
-
-
-useEffect(() => {
-  const loadPincodes = async () => {
-    try {
-      const res = await httpGet("/pincode/admin");
-      setPincodes(res?.data?.data || []);
-    } catch (err) {
-      console.error("Failed to load pincodes", err);
-    }
-  };
-
-  loadPincodes();
-}, []);
-
-
-useEffect(() => {
-  const loadEditData = async () => {
-    const typeRes = await httpGet("/userType");
-    setStoreTypes(typeRes?.data?.data || []);
-
-    if (isEdit && storeId) {
-      const res = await httpGet(`/stores/${storeId}`);
-      const data = res?.data?.data?.[0];
-
-
-      
-
-      if (data) {
-        setForm({
-          StoreName: data.StoreName ?? "",
-          StoreType: String(data.StoreType ?? ""),
-          OwnedBy: data.OwnedBy ?? "",
-          StoreCode: data.StoreCode ?? "",
-          FssaiCode: data.FssaiCode ?? "",
-          GSTNumber: data.GSTNumber ?? "",
-          BankAccountNumber: data.BankAccountNumber ?? "",
-          AccountHolderName: data.AccountHolderName ?? "",
-          BankName: data.BankName ?? "",
-          IFSCcode: data.IFSCcode ?? "",
-          FlatHouseNoBuilding: data.FlatHouseNoBuilding ?? "",
-          AreaStreetSectorVillage: data.AreaStreetSectorVillage ?? "",
-          Landmark: data.Landmark ?? "",
-          TownCity: data.TownCity ?? "",
-          State: data.State ?? "",
-          PincodeID: data.PincodeID ?? 0,
-          Latitude: data.Latitude ? String(data.Latitude) : "",
-          Longitude: data.Longitude ? String(data.Longitude) : "",
-          Description: data.Description ?? "",
-        });
+  useEffect(() => {
+    const loadPincodes = async () => {
+      try {
+        const res = await httpGet("/pincode/admin");
+        setPincodes(res?.data?.data || []);
+      } catch (err) {
+        console.error("Failed to load pincodes", err);
       }
-    }
+    };
+    loadPincodes();
+  }, []);
 
-    setLoadingStore(false);
+  useEffect(() => {
+    const loadEditData = async () => {
+      const typeRes = await httpGet("/userType");
+      // Filter out "Customers" from store types
+      const filteredTypes = typeRes?.data?.data?.filter(
+        (type: StoreType) => type.UserType !== "Customers"
+      ) || [];
+      setStoreTypes(filteredTypes);
+
+      if (isEdit && storeId) {
+        const res = await httpGet(`/stores/${storeId}`);
+        const data = res?.data?.data?.[0];
+
+        if (data) {
+          setForm({
+            StoreName: data.StoreName ?? "",
+            StoreType: String(data.StoreType ?? ""),
+            OwnedBy: data.OwnedBy ?? "",
+            StoreCode: data.StoreCode ?? "",
+            FssaiCode: data.FssaiCode ?? "",
+            GSTNumber: data.GSTNumber ?? "",
+            BankAccountNumber: data.BankAccountNumber ?? "",
+            AccountHolderName: data.AccountHolderName ?? "",
+            BankName: data.BankName ?? "",
+            IFSCcode: data.IFSCcode ?? "",
+            FlatHouseNoBuilding: data.FlatHouseNoBuilding ?? "",
+            AreaStreetSectorVillage: data.AreaStreetSectorVillage ?? "",
+            Landmark: data.Landmark ?? "",
+            TownCity: data.TownCity ?? "",
+            State: data.State ?? "",
+            PincodeID: data.PincodeID ?? 0,
+            Latitude: data.Latitude ? String(data.Latitude) : "",
+            Longitude: data.Longitude ? String(data.Longitude) : "",
+            Description: data.Description ?? "",
+          });
+
+          // Set location selected if coordinates exist
+          if (data.Latitude && data.Longitude) {
+            setLocationSelected(true);
+          }
+        }
+      }
+      setLoadingStore(false);
+    };
+    loadEditData();
+  }, [isEdit, storeId]);
+
+  /* ================= MAP PICKER ================= */
+  const openMapPicker = () => {
+    setIsMapModalOpen(true);
   };
-
-  loadEditData();
-}, [isEdit, storeId]);
-
-
-  /* ================= MAP PICK================= */
-
-  const pickLocation = () => {
-  navigate("/map-picker");
-};
-
 
   /* ================= VALIDATION ================= */
-
- const canProceedStep = (currentStep: Step) => {
-  /* ===== STEP 1 ===== */
-  if (currentStep === 1) {
-    return (
-      !isEmpty(form.StoreName) &&
-      !isEmpty(form.StoreType) &&
-      !isEmpty(form.OwnedBy) &&
-      !isEmpty(form.StoreCode)
-    );
-  }
-
-  /* ===== STEP 2 ===== */
-  if (currentStep === 2) {
-    return (
-      !isEmpty(form.FssaiCode) &&
-      !isEmpty(form.GSTNumber)
-    );
-  }
-
-  /* ===== STEP 3 (BANK – CONDITIONAL) ===== */
-  if (currentStep === 3) {
-    if (!isAnyBankFieldFilled()) return true;
-
-    return (
-      !isEmpty(form.BankAccountNumber) &&
-      /^\d+$/.test(form.BankAccountNumber) &&
-      form.BankAccountNumber.length >= 6 &&
-      !isEmpty(form.AccountHolderName) &&
-      form.AccountHolderName.length >= 3 &&
-      !isEmpty(form.BankName) &&
-      form.BankName.length >= 3 &&
-      !isEmpty(form.IFSCcode) &&
-      form.IFSCcode.length >= 5
-    );
-  }
-
-  /* ===== STEP 4 ===== */
-  if (currentStep === 4) {
-    return (
-      !!form.PincodeID &&
-      !isEmpty(form.FlatHouseNoBuilding) &&
-      !isEmpty(form.AreaStreetSectorVillage) &&
-      !isEmpty(form.Landmark) &&
-      !isEmpty(form.TownCity) &&
-      !isEmpty(form.State) &&
-      !isEmpty(form.Description)
-    );
-  }
-
-  return true;
-};
-
-  // const canProceed = form.StoreName && form.StoreType && form.OwnedBy && form.StoreCode ;
-/* ================= VALIDATION HELPERS ================= */
-
-const isEmpty = (v: any) => !v || String(v).trim() === "";
-
-const isAnyBankFieldFilled = () => {
-  return (
-    !isEmpty(form.BankAccountNumber) ||
-    !isEmpty(form.AccountHolderName) ||
-    !isEmpty(form.BankName) ||
-    !isEmpty(form.IFSCcode)
-  );
-};
-
-const validateStoreForm = () => {
-  const e: Record<string, string> = {};
-
-  /* ===== STEP 1 ===== */
-  if (isEmpty(form.StoreName)) e.StoreName = "Store name is required";
-  if (isEmpty(form.StoreType)) e.StoreType = "Store type is required";
-  if (isEmpty(form.OwnedBy)) e.OwnedBy = "Owned by is required";
-  if (isEmpty(form.StoreCode)) e.StoreCode = "Store code is required";
-
-  /* ===== STEP 2 ===== */
-  if (isEmpty(form.FssaiCode)) e.FssaiCode = "FSSAI code is required";
-  if (isEmpty(form.GSTNumber)) e.GSTNumber = "GST number is required";
-
-  /* ===== STEP 3 (BANK – CONDITIONAL) ===== */
-  if (isAnyBankFieldFilled()) {
-    if (isEmpty(form.BankAccountNumber))
-      e.BankAccountNumber = "Bank account number is required";
-    else if (!/^\d+$/.test(form.BankAccountNumber))
-      e.BankAccountNumber = "Only digits allowed";
-    else if (form.BankAccountNumber.length < 6)
-      e.BankAccountNumber = "Enter valid account number";
-
-    if (isEmpty(form.AccountHolderName))
-      e.AccountHolderName = "Account holder name is required";
-    else if (form.AccountHolderName.length < 3)
-      e.AccountHolderName = "Enter valid name";
-
-    if (isEmpty(form.BankName))
-      e.BankName = "Bank name is required";
-    else if (form.BankName.length < 3)
-      e.BankName = "Enter valid bank name";
-
-    if (isEmpty(form.IFSCcode))
-      e.IFSCcode = "IFSC code is required";
-    else if (form.IFSCcode.length < 5)
-      e.IFSCcode = "Enter valid IFSC";
-  }
-
-  /* ===== STEP 4 ===== */
-  if (!form.PincodeID) e.PincodeID = "Please select pincode";
-  if (isEmpty(form.FlatHouseNoBuilding))
-    e.FlatHouseNoBuilding = "Flat / House No is required";
-  if (isEmpty(form.AreaStreetSectorVillage))
-    e.AreaStreetSectorVillage = "Area / Street is required";
-  if (isEmpty(form.Landmark)) e.Landmark = "Landmark is required";
-  if (isEmpty(form.TownCity)) e.TownCity = "Town / City is required";
-  if (isEmpty(form.State)) e.State = "State is required";
-  if (isEmpty(form.Description)) e.Description = "Description is required";
-
-  setErrors(e);
-  return Object.keys(e).length === 0;
-};
-
-const validateIncharge = () => {
-  const e: Record<string, string> = {};
-
-  if (!/^\d{10}$/.test(inchargeForm.MobileNumber))
-    e.MobileNumber = "Enter valid 10 digit mobile number";
-
-  if (!inchargeForm.FullName)
-    e.FullName = "Full name is required";
-
-  if (
-    inchargeForm.Email &&
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inchargeForm.Email)
-  )
-    e.Email = "Enter valid email address";
-
-  if (!mobileExists && inchargeForm.Password.length < 6)
-    e.Password = "Minimum 6 characters required";
-
-  setErrors(prev => ({ ...prev, ...e }));
-  return Object.keys(e).length === 0;
-};
-
-const validateField = (name: string, value: any) => {
-  let error = "";
-
-  switch (name) {
-    case "BankAccountNumber":
-      if (!value) error = "Bank account number is required";
-      else if (!/^\d+$/.test(value)) error = "Only numbers allowed";
-      else if (value.length < 6) error = "Enter valid account number";
-      break;
-
-    case "IFSCcode":
-      if (!value) error = "IFSC code is required";
-      else if (value.length < 5) error = "Enter valid IFSC";
-      break;
-
-    case "AccountHolderName":
-      if (!value) error = "Account holder name is required";
-      else if (value.length < 3) error = "Enter valid name";
-      break;
-
-    case "BankName":
-      if (!value) error = "Bank name is required";
-      else if (value.length < 3) error = "Enter valid bank name";
-      break;
-
-    case "GSTNumber":
-      if (!value) error = "GST number is required";
-      break;
-
-    case "FssaiCode":
-      if (!value) error = "FSSAI code is required";
-      break;
-
-   
-
-    case "GSTNumber":
-       if (!value) error = "GSTNumber is required";
-      break;
-
-    case "FssaiCode":
-       if (!value) error = "FssaiCode is required";
-      break;
-
-    
-    /* ===== STEP 4 (ADDRESS) ===== */
-    case "PincodeID":
-      if (!value) error = "Please select pincode";
-      break;
-
-    case "FlatHouseNoBuilding":
-      if (!value) error = "Flat / House No is required";
-      break;
-
-    case "AreaStreetSectorVillage":
-      if (!value) error = "Area / Street is required";
-      break;
-
-    case "Landmark":
-      if (!value) error = "Landmark is required";
-      break;
-
-    case "TownCity":
-      if (!value) error = "Town / City is required";
-      break;
-
-    case "State":
-      if (!value) error = "State is required";
-      break;
-
-    case "Description":
-      if (!value) error = "Description is required";
-      break;
-
-    // add more if needed
-  }
-
-  setErrors(prev => ({ ...prev, [name]: error }));
-};
-
-const validateInchargeField = (name: string, value: any) => {
-  let error = "";
-
-  switch (name) {
-    case "MobileNumber":
-      if (!value) error = "Mobile number is required";
-      else if (!/^\d{10}$/.test(value))
-        error = "Enter valid 10 digit mobile number";
-      break;
-
-    case "FullName":
-      if (!value) error = "Full name is required";
-      break;
-
-    case "Email":
-      if (value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))
-        error = "Enter valid email address";
-      break;
-
-    case "Password":
-      if (!mobileExists && (!value || value.length < 6))
-        error = "Minimum 6 characters required";
-      break;
-
-    default:
-      break;
-  }
-
-  setErrors(prev => ({ ...prev, [name]: error }));
-};
-
-
-  /* ================= ADD STORE ================= */
-
- const handleAddStore = async () => {
-  if (!validateStoreForm()) {
-  return; 
-}
-
-
-  setLoading(true);
-  const payload = {
-    PincodeID: form.PincodeID,
-    StoreName: form.StoreName,
-    StoreType: form.StoreType,
-    OwnedBy: form.OwnedBy,
-    StoreCode: form.StoreCode,
-    FssaiCode: form.FssaiCode,
-    GSTNumber: form.GSTNumber,
-    BankAccountNumber: form.BankAccountNumber,
-    AccountHolderName: form.AccountHolderName,
-    BankName: form.BankName,
-    IFSCcode: form.IFSCcode,
-    FlatHouseNoBuilding: form.FlatHouseNoBuilding,
-    AreaStreetSectorVillage: form.AreaStreetSectorVillage,
-    Landmark: form.Landmark,
-    TownCity: form.TownCity,
-    State: form.State,
-    Latitude: 19.899290,
-    Longitude: 75.319489,
-    Description: form.Description,
-    CreatedBy: 1,
-    UpdatedBy: 1,
-    IsDeleted: 0,
-  };
-
-  try {
-    const res = await httpPost("/stores", payload);
-
-    if (res?.data?.success === 1) {
-      showPopup("Store created successfully");
-
-      const storeId = res.data.data.StoreID;
-      localStorage.setItem("StoreID", String(storeId));
-setStep(5);
-
+  const canProceedStep = (currentStep: Step) => {
+    if (currentStep === 1) {
+      return (
+        !isEmpty(form.StoreName) &&
+        !isEmpty(form.StoreType) &&
+        !isEmpty(form.OwnedBy) &&
+        !isEmpty(form.StoreCode)
+      );
     }
-  } finally {
-    setLoading(false);
-  }
-};
 
+    if (currentStep === 2) {
+      return (
+        !isEmpty(form.FssaiCode) &&
+        !isEmpty(form.GSTNumber)
+      );
+    }
 
- const handleUpdateStore = async () => {
-  if (!validateStoreForm()) {
-  return; 
-}
+    if (currentStep === 3) {
+      if (!isAnyBankFieldFilled()) return true;
 
+      return (
+        !isEmpty(form.BankAccountNumber) &&
+        /^\d+$/.test(form.BankAccountNumber) &&
+        form.BankAccountNumber.length >= 6 &&
+        !isEmpty(form.AccountHolderName) &&
+        form.AccountHolderName.length >= 3 &&
+        !isEmpty(form.BankName) &&
+        form.BankName.length >= 3 &&
+        !isEmpty(form.IFSCcode) &&
+        form.IFSCcode.length >= 5
+      );
+    }
 
-  setLoading(true);
+    if (currentStep === 4) {
+      return (
+        locationSelected && // Map location is mandatory
+        !!form.PincodeID &&
+        !isEmpty(form.FlatHouseNoBuilding) &&
+        !isEmpty(form.AreaStreetSectorVillage) &&
+        !isEmpty(form.TownCity) &&
+        !isEmpty(form.State)
+        // Landmark and Description are no longer required
+      );
+    }
 
-  const payload = {
-    StoreID: Number(storeId),
-    PincodeID: form.PincodeID,
-    StoreName: form.StoreName,
-    StoreType: Number(form.StoreType),
-    OwnedBy: form.OwnedBy,
-    StoreCode: form.StoreCode,
-    FssaiCode: form.FssaiCode,
-    GSTNumber: form.GSTNumber,
-    BankAccountNumber: form.BankAccountNumber,
-    AccountHolderName: form.AccountHolderName,
-    BankName: form.BankName,
-    IFSCcode: form.IFSCcode,
-    FlatHouseNoBuilding: form.FlatHouseNoBuilding,
-    AreaStreetSectorVillage: form.AreaStreetSectorVillage,
-    Landmark: form.Landmark,
-    TownCity: form.TownCity,
-    State: form.State,
-    Latitude: form.Latitude,
-    Longitude: form.Longitude,
-    Description: form.Description,
-    CreatedBy: 1,
-    UpdatedBy: 1,
-    IsDeleted: 0,
+    return true;
   };
 
-  try {
-    const res = await httpPut("/stores", payload);
+  const isEmpty = (v: any) => !v || String(v).trim() === "";
 
-    if (res?.data?.success === 1) {
-  showPopup("Store updated successfully");
-  setTimeout(() => navigate("/stores"), 1500);
-}
+  const isAnyBankFieldFilled = () => {
+    return (
+      !isEmpty(form.BankAccountNumber) ||
+      !isEmpty(form.AccountHolderName) ||
+      !isEmpty(form.BankName) ||
+      !isEmpty(form.IFSCcode)
+    );
+  };
 
-  } finally {
-    setLoading(false);
-  }
-};
+  const validateStoreForm = () => {
+    const e: Record<string, string> = {};
 
-const checkMobile = async (mobile: string) => {
-  if (mobile.length !== 10) return;
+    if (isEmpty(form.StoreName)) e.StoreName = "Store name is required";
+    if (isEmpty(form.StoreType)) e.StoreType = "Store type is required";
+    if (isEmpty(form.OwnedBy)) e.OwnedBy = "Owned by is required";
+    if (isEmpty(form.StoreCode)) e.StoreCode = "Store code is required";
 
-  setCheckingMobile(true);
-  try {
-    const res = await httpGet(`/user/searchUser/${mobile}`);
+    if (isEmpty(form.FssaiCode)) e.FssaiCode = "FSSAI code is required";
+    if (isEmpty(form.GSTNumber)) e.GSTNumber = "GST number is required";
 
-    if (res?.data?.success === 1 && res?.data?.data?.length > 0) {
-      setMobileExists(true);
-    } else {
+    if (isAnyBankFieldFilled()) {
+      if (isEmpty(form.BankAccountNumber))
+        e.BankAccountNumber = "Bank account number is required";
+      else if (!/^\d+$/.test(form.BankAccountNumber))
+        e.BankAccountNumber = "Only digits allowed";
+      else if (form.BankAccountNumber.length < 6)
+        e.BankAccountNumber = "Enter valid account number";
+
+      if (isEmpty(form.AccountHolderName))
+        e.AccountHolderName = "Account holder name is required";
+      else if (form.AccountHolderName.length < 3)
+        e.AccountHolderName = "Enter valid name";
+
+      if (isEmpty(form.BankName))
+        e.BankName = "Bank name is required";
+      else if (form.BankName.length < 3)
+        e.BankName = "Enter valid bank name";
+
+      if (isEmpty(form.IFSCcode))
+        e.IFSCcode = "IFSC code is required";
+      else if (form.IFSCcode.length < 5)
+        e.IFSCcode = "Enter valid IFSC";
+    }
+
+    if (!locationSelected) e.Location = "Please select location from map";
+    if (!form.PincodeID) e.PincodeID = "Please select pincode";
+    if (isEmpty(form.FlatHouseNoBuilding))
+      e.FlatHouseNoBuilding = "Flat / House No is required";
+    if (isEmpty(form.AreaStreetSectorVillage))
+      e.AreaStreetSectorVillage = "Area / Street is required";
+    if (isEmpty(form.TownCity)) e.TownCity = "Town / City is required";
+    if (isEmpty(form.State)) e.State = "State is required";
+
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const validateIncharge = () => {
+    const e: Record<string, string> = {};
+
+    if (!/^\d{10}$/.test(inchargeForm.MobileNumber))
+      e.MobileNumber = "Enter valid 10 digit mobile number";
+
+    if (!inchargeForm.FullName)
+      e.FullName = "Full name is required";
+
+    if (
+      inchargeForm.Email &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inchargeForm.Email)
+    )
+      e.Email = "Enter valid email address";
+
+    if (!mobileExists && inchargeForm.Password.length < 6)
+      e.Password = "Minimum 6 characters required";
+
+    setErrors(prev => ({ ...prev, ...e }));
+    return Object.keys(e).length === 0;
+  };
+
+  const validateField = (name: string, value: any) => {
+    let error = "";
+
+    switch (name) {
+      case "BankAccountNumber":
+        if (!value) error = "Bank account number is required";
+        else if (!/^\d+$/.test(value)) error = "Only numbers allowed";
+        else if (value.length < 6) error = "Enter valid account number";
+        break;
+
+      case "IFSCcode":
+        if (!value) error = "IFSC code is required";
+        else if (value.length < 5) error = "Enter valid IFSC";
+        break;
+
+      case "AccountHolderName":
+        if (!value) error = "Account holder name is required";
+        else if (value.length < 3) error = "Enter valid name";
+        break;
+
+      case "BankName":
+        if (!value) error = "Bank name is required";
+        else if (value.length < 3) error = "Enter valid bank name";
+        break;
+
+      case "GSTNumber":
+        if (!value) error = "GST number is required";
+        break;
+
+      case "FssaiCode":
+        if (!value) error = "FSSAI code is required";
+        break;
+
+      case "PincodeID":
+        if (!value) error = "Please select pincode";
+        break;
+
+      case "FlatHouseNoBuilding":
+        if (!value) error = "Flat / House No is required";
+        break;
+
+      case "AreaStreetSectorVillage":
+        if (!value) error = "Area / Street is required";
+        break;
+
+      case "TownCity":
+        if (!value) error = "Town / City is required";
+        break;
+
+      case "State":
+        if (!value) error = "State is required";
+        break;
+    }
+
+    setErrors(prev => ({ ...prev, [name]: error }));
+  };
+
+  const validateInchargeField = (name: string, value: any) => {
+    let error = "";
+
+    switch (name) {
+      case "MobileNumber":
+        if (!value) error = "Mobile number is required";
+        else if (!/^\d{10}$/.test(value))
+          error = "Enter valid 10 digit mobile number";
+        break;
+
+      case "FullName":
+        if (!value) error = "Full name is required";
+        break;
+
+      case "Email":
+        if (value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))
+          error = "Enter valid email address";
+        break;
+
+      case "Password":
+        if (!mobileExists && (!value || value.length < 6))
+          error = "Minimum 6 characters required";
+        break;
+
+      default:
+        break;
+    }
+
+    setErrors(prev => ({ ...prev, [name]: error }));
+  };
+
+  /* ================= ADD/UPDATE STORE ================= */
+  const handleAddStore = async () => {
+    if (!validateStoreForm()) {
+      return;
+    }
+
+    setLoading(true);
+    const payload = {
+      PincodeID: form.PincodeID,
+      StoreName: form.StoreName,
+      StoreType: form.StoreType,
+      OwnedBy: form.OwnedBy,
+      StoreCode: form.StoreCode,
+      FssaiCode: form.FssaiCode,
+      GSTNumber: form.GSTNumber,
+      BankAccountNumber: form.BankAccountNumber,
+      AccountHolderName: form.AccountHolderName,
+      BankName: form.BankName,
+      IFSCcode: form.IFSCcode,
+      FlatHouseNoBuilding: form.FlatHouseNoBuilding,
+      AreaStreetSectorVillage: form.AreaStreetSectorVillage,
+      Landmark: form.Landmark || "", // Optional field
+      TownCity: form.TownCity,
+      State: form.State,
+      Latitude: form.Latitude || "",
+      Longitude: form.Longitude || "",
+      Description: form.Description || "", // Optional field
+      CreatedBy: 1,
+      UpdatedBy: 1,
+      IsDeleted: 0,
+    };
+
+    try {
+      const res = await httpPost("/stores", payload);
+
+      if (res?.data?.success === 1) {
+        showPopup("Store created successfully");
+        const storeId = res.data.data.StoreID;
+        localStorage.setItem("StoreID", String(storeId));
+        setStep(5);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdateStore = async () => {
+    if (!validateStoreForm()) {
+      return;
+    }
+
+    setLoading(true);
+
+    const payload = {
+      StoreID: Number(storeId),
+      PincodeID: form.PincodeID,
+      StoreName: form.StoreName,
+      StoreType: Number(form.StoreType),
+      OwnedBy: form.OwnedBy,
+      StoreCode: form.StoreCode,
+      FssaiCode: form.FssaiCode,
+      GSTNumber: form.GSTNumber,
+      BankAccountNumber: form.BankAccountNumber,
+      AccountHolderName: form.AccountHolderName,
+      BankName: form.BankName,
+      IFSCcode: form.IFSCcode,
+      FlatHouseNoBuilding: form.FlatHouseNoBuilding,
+      AreaStreetSectorVillage: form.AreaStreetSectorVillage,
+      Landmark: form.Landmark || "",
+      TownCity: form.TownCity,
+      State: form.State,
+      Latitude: form.Latitude,
+      Longitude: form.Longitude,
+      Description: form.Description || "",
+      CreatedBy: 1,
+      UpdatedBy: 1,
+      IsDeleted: 0,
+    };
+
+    try {
+      const res = await httpPut("/stores", payload);
+
+      if (res?.data?.success === 1) {
+        showPopup("Store updated successfully");
+        setTimeout(() => navigate("/stores"), 1500);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const checkMobile = async (mobile: string) => {
+    if (mobile.length !== 10) return;
+
+    setCheckingMobile(true);
+    setExistingUser(null);
+    setUserRoleType(null);
+    setShowConvertWarning(false);
+
+    try {
+      const res = await httpGet(`/user/searchUser/${mobile}`);
+
+      if (res?.data?.success === 1 && res.data.data.length > 0) {
+        const user = res.data.data[0];
+        setExistingUser(user);
+
+        if (user.RoleName === "Customer") {
+          setUserRoleType("CUSTOMER");
+          setShowConvertWarning(true);
+          setMobileExists(false);
+        } else {
+          setUserRoleType("OTHER");
+          setMobileExists(true);
+        }
+      } else {
+        setMobileExists(false);
+      }
+    } catch {
       setMobileExists(false);
+    } finally {
+      setCheckingMobile(false);
     }
-  } catch (e) {
-    setMobileExists(false);
-  } finally {
-    setCheckingMobile(false);
-  }
-};
-const handleCreateIncharge = async () => {
-  if (!validateIncharge()) return;
-  try {
-    const storeInchargeRole = roles.find(r => r.RoleName === "Store Incharge");
-    if (!storeInchargeRole) {
-      // alert("Store Incharge role not found");
-      return;
+  };
+
+  const handleCreateIncharge = async () => {
+    if (!validateIncharge()) return;
+
+    try {
+      const storeInchargeRole = roles.find(r => r.RoleName === "Store Incharge");
+      if (!storeInchargeRole) return;
+
+      let userId: number;
+
+      if (existingUser && userRoleType === "CUSTOMER") {
+        userId = existingUser.UserID;
+      } else {
+        const userPayload = {
+          UserTypeID: Number(form.StoreType),
+          StoreID: Number(localStorage.getItem("StoreID")),
+          FullName: inchargeForm.FullName,
+          MobileNumber: Number(inchargeForm.MobileNumber),
+          EmailID: inchargeForm.Email,
+          Password: inchargeForm.Password,
+          IsDeleted: 0,
+          CreatedBy: 1,
+          CreatedDate: toMySQLDateTime(),
+          UpdatedBy: 1,
+          UpdatedDate: toMySQLDateTime(),
+        };
+
+        const userRes = await httpPost("/user", userPayload);
+        if (userRes?.data?.success !== 1) return;
+
+        userId = userRes.data.id.UserID;
+      }
+
+      const rolePayload = {
+        UserId: userId,
+        RoleId: storeInchargeRole.RoleID,
+        CreatedBy: 1,
+        UpdatedBy: 1,
+        IsDeleted: 0,
+        IsPrimary: 1,
+      };
+
+      const roleRes = await httpPost("/user/createuserrole", rolePayload);
+
+      if (roleRes?.data?.success === 1) {
+        showPopup("Store incharge created successfully");
+        setTimeout(() => navigate("/stores"), 1500);
+      }
+
+    } catch (err) {
+      console.error(err);
     }
-
-    const roleId = storeInchargeRole.RoleID;
-
-    /* ===== 1. CREATE USER ===== */
-    const userPayload = {
-      UserTypeID: Number(form.StoreType),
-      StoreID: Number(localStorage.getItem("StoreID")),
-      FullName: inchargeForm.FullName,
-      MobileNumber: Number(inchargeForm.MobileNumber),
-      EmailID: inchargeForm.Email,
-      Password: inchargeForm.Password,
-      IsDeleted: 0,
-      CreatedBy: 1,
-      CreatedDate: toMySQLDateTime(),
-      UpdatedBy: 1,
-      UpdatedDate: toMySQLDateTime(),
-      VendorInfoID: null,
-      FCMToken: "",
-      DeliveryPartnerID: 0,
-    };
-
-    const userRes = await httpPost("/user", userPayload);
-
-    if (userRes?.data?.success !== 1) {
-      // alert("User creation failed");
-      return;
-    }
-
-    const userId = userRes.data.id.UserID;
-
-    /* ===== 2. ASSIGN ROLE ===== */
-    const rolePayload = {
-      UserId: userId,
-      RoleId: roleId, 
-      CreatedBy: 1,
-      UpdatedBy: 1,
-      IsDeleted: 0,
-      IsPrimary: 1,
-    };
-
-    const roleRes = await httpPost("/user/createuserrole", rolePayload);
-
-    if (roleRes?.data?.success === 1) {
-     showPopup("Store incharge created successfully");
-setTimeout(() => navigate("/stores"), 1500);
-
-    } else {
-      // alert("User created but role assignment failed");
-    }
-
-  } catch (error) {
-    console.error(error);
-    // alert("Something went wrong");
-  }
-};
-
-
+  };
 
   /* ================= UI ================= */
-
   return (
     <div className="flex h-screen overflow-hidden">
       <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
       <div className="flex flex-col flex-1 overflow-y-auto">
         <Header sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
 
-       <main className="grow bg-gray-50 ml-6 mr-4">
+        <main className="grow bg-gray-50 px-3 sm:px-4">
 
-{/* ===== STICKY HEADER ===== */}
-<div className="sticky top-16 z-30
-  before:absolute before:inset-0
-  before:backdrop-blur-md
-  before:bg-white/90
-  before:-z-10">
+          {/* ===== STICKY PAGE HEADER - FIXED WITH Z-INDEX ===== */}
+          <div className="sticky top-0 z-20 bg-gradient-to-r from-green-600 to-green-800 px-4 sm:px-6 py-3 sm:py-4">
+            <h1 className="text-lg sm:text-xl md:text-2xl text-white font-bold tracking-wide">
+              {mode === "ADD" ? "Add New Store" : "Edit Store"}
+            </h1>
+          </div>
 
-  <div className="flex justify-center bg-green-700 px-6 py-4">
-    <h1 className="text-xl md:text-2xl text-white font-bold ">
-        
-      {mode === "ADD" ? "Add Store" : "Edit Store"}
-    </h1>
-  </div>
-</div>
+          {/* ===== STEPPER ===== */}
+          <div className="px-3 sm:px-6 py-4 sm:py-6 bg-gray-50 border-b overflow-x-auto">
+            <div className="flex items-center justify-center min-w-max sm:min-w-0 gap-1 sm:gap-2">
+              {[
+                { id: 1, label: "Basic", icon: "📋" },
+                { id: 2, label: "Business", icon: "🏢" },
+                { id: 3, label: "Bank", icon: "🏦" },
+                { id: 4, label: "Address", icon: "📍" },
+              ].map((s, i) => (
+                <div key={s.id} className="flex items-center">
+                  <div className="flex flex-col items-center">
+                    <div
+                      onClick={() => setStep(s.id as Step)}
+                      className={`w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center rounded-full cursor-pointer transition-all duration-300 shadow-md text-sm sm:text-base
+                      ${step >= s.id
+                          ? "bg-gradient-to-r from-green-500 to-green-700 text-white scale-110"
+                          : "bg-gray-200 text-gray-600 hover:bg-gray-300"}`}
+                    >
+                      <span className="text-sm sm:text-lg">{s.icon}</span>
+                    </div>
+                    <span
+                      onClick={() => setStep(s.id as Step)}
+                      className={`mt-1 text-[10px] sm:text-xs font-medium cursor-pointer transition-colors duration-200 whitespace-nowrap
+                      ${step >= s.id ? "text-green-700" : "text-gray-500"}`}
+                    >
+                      {s.label}
+                    </span>
+                  </div>
 
-{/* ===== STEPPER ===== */}
-<div className="flex items-center px-6 py-4 bg-gray-50 border-b">
-  {[
-    { id: 1, label: "Basic Info" },
-    { id: 2, label: "Business Details" },
-    { id: 3, label: "Bank Details" },
-    { id: 4, label: "Address" },
-  ].map((s, i) => (
-    <div key={s.id} className="flex items-center">
-
-      <div
-        onClick={() => setStep(s.id as Step)}
-        className={`w-8 h-8 flex items-center justify-center rounded-full cursor-pointer
-        ${step >= s.id ? "bg-green-700 text-white" : "bg-gray-300"}`}
-      >
-        {s.id}
-      </div>
-
-      <span
-        onClick={() => setStep(s.id as Step)}
-        className={`ml-2 mr-4 text-sm cursor-pointer
-        ${step >= s.id ? "text-green-700 font-medium" : "text-gray-500"}`}
-      >
-        {s.label}
-      </span>
-
-      {i < 3 && (
-        <div
-          className={`w-12 h-[2px] ${
-            step >= s.id + 1 ? "bg-green-700" : "bg-gray-300"
-          }`}
-        />
-      )}
-    </div>
-  ))}
-</div>
-
+                  {i < 3 && (
+                    <div className="mx-1 sm:mx-4 flex flex-col items-center">
+                      <div
+                        className={`w-8 sm:w-16 h-1 rounded-full ${step >= s.id + 1 ? "bg-gradient-to-r from-green-500 to-green-700" : "bg-gray-300"
+                          }`}
+                      />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
 
           {/* STEP 1 */}
-         {step === 1 && (
-  <div className="bg-blue-50 rounded-xl border shadow-sm p-6 space-y-6">
+          {step === 1 && (
+            <div className="bg-white rounded-xl border border-gray-200 shadow-xl p-4 sm:p-6 space-y-4 sm:space-y-6 m-3 sm:m-6">
+              <h2 className="text-xl sm:text-2xl font-bold text-gray-800 mb-4 sm:mb-6 flex items-center gap-2">
+                Basic Information
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                <div className="space-y-1 sm:space-y-2">
+                  <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                    Store Name <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none"
+                    placeholder="Enter store name"
+                    value={form.StoreName}
+                    onChange={e => {
+                      setForm({ ...form, StoreName: e.target.value });
+                      setErrors(prev => ({ ...prev, StoreName: "" }));
+                    }}
+                  />
+                  {errors.StoreName && (
+                    <p className="text-xs text-red-500 flex items-center gap-1 mt-1">
+                      <span>⚠️</span> {errors.StoreName}
+                    </p>
+                  )}
+                </div>
 
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-1 sm:space-y-2">
+                  <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                    Store Type <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none bg-white"
+                    value={form.StoreType}
+                    onChange={e => setForm({ ...form, StoreType: e.target.value })}
+                  >
+                    <option value="">Select Store Type</option>
+                    {storeTypes.map(t => (
+                      <option key={t.UserTypeID} value={t.UserTypeID}>
+                        {t.UserType}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-      <div className="space-y-1">
-        <label className="text-xs font-medium text-gray-600">
-          Store Name <span className="text-red-500">*</span>
-        </label>
-        <input
-  className="border h-10 rounded px-3 w-full"
-  value={form.StoreName}
-  onChange={e => {
-    setForm({ ...form, StoreName: e.target.value });
-    setErrors(prev => ({ ...prev, StoreName: "" }));
-  }}
-/>
-{errors.StoreName && (
-  <p className="text-xs text-red-500">{errors.StoreName}</p>
-)}
+                <div className="space-y-1 sm:space-y-2">
+                  <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                    Owned By <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none"
+                    placeholder="Enter owner name"
+                    value={form.OwnedBy}
+                    onChange={e => {
+                      setForm({ ...form, OwnedBy: e.target.value });
+                      setErrors(prev => ({ ...prev, OwnedBy: "" }));
+                    }}
+                  />
+                  {errors.OwnedBy && (
+                    <p className="text-xs text-red-500 flex items-center gap-1 mt-1">
+                      <span>⚠️</span> {errors.OwnedBy}
+                    </p>
+                  )}
+                </div>
 
-      </div>
+                <div className="space-y-1 sm:space-y-2">
+                  <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                    Store Code <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none"
+                    placeholder="Enter store code"
+                    value={form.StoreCode}
+                    onChange={e => {
+                      setForm({ ...form, StoreCode: e.target.value });
+                      setErrors(prev => ({ ...prev, StoreCode: "" }));
+                    }}
+                  />
+                  {errors.StoreCode && (
+                    <p className="text-xs text-red-500 flex items-center gap-1 mt-1">
+                      <span>⚠️</span> {errors.StoreCode}
+                    </p>
+                  )}
+                </div>
+              </div>
 
-      <div className="space-y-1">
-        <label className="text-xs font-medium text-gray-600">
-          Store Type <span className="text-red-500">*</span>
-        </label>
-        <select
-          className="border h-10 rounded px-3 w-full"
-          value={form.StoreType}
-          onChange={e => setForm({ ...form, StoreType: e.target.value })}
-        >
-          <option value="">Select Store Type</option>
-          {storeTypes.map(t => (
-            <option key={t.UserTypeID} value={t.UserTypeID}>
-              {t.UserType}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div className="space-y-1">
-        <label className="text-xs font-medium text-gray-600">
-          Owned By <span className="text-red-500">*</span>
-        </label>
-        <input
-          className="border h-10 rounded px-3 w-full"
-          value={form.OwnedBy}
-          onChange={e => { setForm({ ...form, OwnedBy: e.target.value });
-    setErrors(prev => ({ ...prev, OwnedBy: "" }));
-  }}
-/>
-{errors.OwnedBy && (
-  <p className="text-xs text-red-500">{errors.OwnedBy}</p>
-)}
-      </div>
-
-      <div className="space-y-1">
-        <label className="text-xs font-medium text-gray-600">
-          Store Code <span className="text-red-500">*</span>
-        </label>
-        <input
-          className="border h-10 rounded px-3 w-full"
-          value={form.StoreCode}
-          onChange={e => { setForm({ ...form, StoreCode: e.target.value });
-    setErrors(prev => ({ ...prev, StoreCode: "" }));
-  }}
-/>
-{errors.StoreCode && (
-  <p className="text-xs text-red-500">{errors.StoreCode}</p>
-)}
-      </div>
-
-    </div>
-
-    <div className="flex justify-end">
-      <button
-  onClick={() => setStep(2)}
-  disabled={!canProceedStep(1)}
-  className={`px-6 py-2 rounded text-white ${
-    !canProceedStep(1)
-      ? "bg-gray-400 cursor-not-allowed"
-      : "bg-green-700 hover:bg-green-800"
-  }`}
->
-  Next
-</button>
-
-    </div>
-
-  </div>
-)}
-
+              <div className="flex justify-end pt-3 sm:pt-4 border-t border-gray-100">
+                <button
+                  onClick={() => setStep(2)}
+                  disabled={!canProceedStep(1)}
+                  className={`px-5 sm:px-8 py-2 sm:py-3 rounded-lg sm:rounded-xl text-white font-semibold text-sm sm:text-base transition-all duration-200 flex items-center gap-2
+                    ${!canProceedStep(1)
+                      ? "bg-gray-300 cursor-not-allowed"
+                      : "bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 hover:shadow-lg transform hover:-translate-y-0.5"
+                    }`}
+                >
+                  Next Step <span>→</span>
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* STEP 2 */}
           {step === 2 && (
-            <div className="bg-blue-50 rounded-xl border shadow-sm p-6 space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-<div className="space-y-1"> 
-                <label className="text-xs font-medium text-gray-600">
-    FSSAI Code <span className="text-red-500">*</span>
-  </label>
-
-              <input
-                // placeholder="FSSAI Code"
-                className="border p-2 w-full"
-                value={form.FssaiCode}
-               onChange={e => {
-  const value = e.target.value;
-  setForm(prev => ({ ...prev, FssaiCode: value }));
-  validateField("FssaiCode", value);
-}}
-/>
-{errors.FssaiCode && (
-  <p className="text-xs text-red-500">{errors.FssaiCode}</p>
-)}
+            <div className="bg-white rounded-xl border border-gray-200 shadow-xl p-4 sm:p-6 space-y-4 sm:space-y-6 m-3 sm:m-6">
+              <h2 className="text-xl sm:text-2xl font-bold text-gray-800 mb-4 sm:mb-6 flex items-center gap-2">
+                Business Details
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                <div className="space-y-1 sm:space-y-2">
+                  <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                    FSSAI Code <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none"
+                    placeholder="Enter FSSAI code"
+                    value={form.FssaiCode}
+                    onChange={e => {
+                      const value = e.target.value;
+                      setForm(prev => ({ ...prev, FssaiCode: value }));
+                      validateField("FssaiCode", value);
+                    }}
+                  />
+                  {errors.FssaiCode && (
+                    <p className="text-xs text-red-500 flex items-center gap-1 mt-1">
+                      <span>⚠️</span> {errors.FssaiCode}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-1 sm:space-y-2">
+                  <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                    GST Number <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none"
+                    placeholder="Enter GST number"
+                    value={form.GSTNumber}
+                    onChange={e => {
+                      const value = e.target.value;
+                      setForm(prev => ({ ...prev, GSTNumber: value }));
+                      validateField("GSTNumber", value);
+                    }}
+                  />
+                  {errors.GSTNumber && (
+                    <p className="text-xs text-red-500 flex items-center gap-1 mt-1">
+                      <span>⚠️</span> {errors.GSTNumber}
+                    </p>
+                  )}
+                </div>
               </div>
-<div className="space-y-1"> 
-        <label className="text-xs font-medium text-gray-600">
-    GST Number <span className="text-red-500">*</span>
-  </label>
-              <input
-                // placeholder="GST Number"
-                className="border p-2 w-full"
-                value={form.GSTNumber}
-                onChange={e => {
-  const value = e.target.value;
-  setForm(prev => ({ ...prev, GSTNumber: value }));
-  validateField("GSTNumber", value);
-}}
-
-/>
-{errors.GSTNumber && (
-  <p className="text-xs text-red-500">{errors.GSTNumber}</p>
-)}
-</div>
-</div>
-              <div className="flex justify-between">
+              <div className="flex flex-col sm:flex-row justify-between gap-3 pt-3 sm:pt-4 border-t border-gray-100">
                 <button onClick={() => setStep(1)} className="
-    px-6 py-2 rounded
-    text-gray-700 bg-gray-300
-    border border-gray-300
-    transition-all duration-200
-    hover:bg-gray-200 hover:border-gray-400
-    hover:shadow-sm
-    active:scale-95
-  "
->
-  Back
-</button><button
-  onClick={() => setStep(3)}
-  disabled={!canProceedStep(2)}
-  className={`px-6 py-2 rounded text-white ${
-    !canProceedStep(2)
-      ? "bg-gray-400 cursor-not-allowed"
-      : "bg-green-700 hover:bg-green-800"
-  }`}
->
-  Next
-</button>
-
-       
-
+                  px-5 sm:px-8 py-2 sm:py-3 rounded-lg sm:rounded-xl text-sm sm:text-base
+                  text-gray-700 bg-gray-100
+                  border-2 border-gray-200
+                  transition-all duration-200
+                  hover:bg-gray-200 hover:border-gray-300
+                  hover:shadow-md
+                  active:scale-95
+                  font-semibold flex items-center gap-2 justify-center
+                ">
+                  <span>←</span> Back
+                </button>
+                <button
+                  onClick={() => setStep(3)}
+                  disabled={!canProceedStep(2)}
+                  className={`px-5 sm:px-8 py-2 sm:py-3 rounded-lg sm:rounded-xl text-white font-semibold text-sm sm:text-base transition-all duration-200 flex items-center gap-2 justify-center
+                    ${!canProceedStep(2)
+                      ? "bg-gray-300 cursor-not-allowed"
+                      : "bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 hover:shadow-lg transform hover:-translate-y-0.5"
+                    }`}
+                >
+                  Next Step <span>→</span>
+                </button>
               </div>
             </div>
-            
           )}
 
           {/* STEP 3 */}
           {step === 3 && (
-            <div className="bg-blue-50 rounded-xl border shadow-sm p-6 space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-1"> 
-            <label className="text-xs font-medium text-gray-600">
-    Bank Account Number <span className="text-red-500">*</span>
-  </label>
-              <input
-                // placeholder="Bank Account Number"
-                className="border p-2 w-full"
-                value={form.BankAccountNumber}
-              onChange={e => {
-  const value = e.target.value;
-  setForm(prev => ({ ...prev, BankAccountNumber: value }));
-  validateField("BankAccountNumber", value);
-}}
-
-/>
-{errors.BankAccountNumber && (
-  <p className="text-xs text-red-500">{errors.BankAccountNumber}</p>
-)}
+            <div className="bg-white rounded-xl border border-gray-200 shadow-xl p-4 sm:p-6 space-y-4 sm:space-y-6 m-3 sm:m-6">
+              <h2 className="text-xl sm:text-2xl font-bold text-gray-800 mb-4 sm:mb-6 flex items-center gap-2">
+                Bank Details
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                <div className="space-y-1 sm:space-y-2">
+                  <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                    Bank Account Number
+                  </label>
+                  <input
+                    className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none"
+                    placeholder="Enter account number"
+                    value={form.BankAccountNumber}
+                    onChange={e => {
+                      const value = e.target.value;
+                      setForm(prev => ({ ...prev, BankAccountNumber: value }));
+                      validateField("BankAccountNumber", value);
+                    }}
+                  />
+                  {errors.BankAccountNumber && (
+                    <p className="text-xs text-red-500 flex items-center gap-1 mt-1">
+                      <span>⚠️</span> {errors.BankAccountNumber}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-1 sm:space-y-2">
+                  <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                    Account Holder Name
+                  </label>
+                  <input
+                    className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none"
+                    placeholder="Enter account holder name"
+                    value={form.AccountHolderName}
+                    onChange={e => {
+                      const value = e.target.value;
+                      setForm(prev => ({ ...prev, AccountHolderName: value }));
+                      validateField("AccountHolderName", value);
+                    }}
+                  />
+                  {errors.AccountHolderName && (
+                    <p className="text-xs text-red-500 flex items-center gap-1 mt-1">
+                      <span>⚠️</span> {errors.AccountHolderName}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-1 sm:space-y-2">
+                  <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                    Bank Name
+                  </label>
+                  <input
+                    className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none"
+                    placeholder="Enter bank name"
+                    value={form.BankName}
+                    onChange={e => {
+                      const value = e.target.value;
+                      setForm(prev => ({ ...prev, BankName: value }));
+                      validateField("BankName", value);
+                    }}
+                  />
+                  {errors.BankName && (
+                    <p className="text-xs text-red-500 flex items-center gap-1 mt-1">
+                      <span>⚠️</span> {errors.BankName}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-1 sm:space-y-2">
+                  <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                    IFSC Code
+                  </label>
+                  <input
+                    className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none"
+                    placeholder="Enter IFSC code"
+                    value={form.IFSCcode}
+                    onChange={e => {
+                      const value = e.target.value;
+                      setForm(prev => ({ ...prev, IFSCcode: value }));
+                      validateField("IFSCcode", value);
+                    }}
+                  />
+                  {errors.IFSCcode && (
+                    <p className="text-xs text-red-500 flex items-center gap-1 mt-1">
+                      <span>⚠️</span> {errors.IFSCcode}
+                    </p>
+                  )}
+                </div>
               </div>
-              <div className="space-y-1"> 
-<label className="text-xs font-medium text-gray-600">
-    Account Holder  Name <span className="text-red-500">*</span>
-  </label>
-              <input
-                // placeholder="Account Holder Name"
-                className="border p-2 w-full"
-                value={form.AccountHolderName}
-                onChange={e => {
-  const value = e.target.value;
-  setForm(prev => ({ ...prev, AccountHolderName: value }));
-  validateField("AccountHolderName", value);
-}}
-
-/>
-{errors.AccountHolderName && (
-  <p className="text-xs text-red-500">{errors.AccountHolderName}</p>
-)}
-              </div>
-              <div className="space-y-1"> 
-<label className="text-xs font-medium text-gray-600">
-    Bank Name <span className="text-red-500">*</span>
-  </label>
-              <input
-                // placeholder="Bank Name"
-                className="border p-2 w-full"
-                value={form.BankName}
-                onChange={e => {
-  const value = e.target.value;
-  setForm(prev => ({ ...prev, BankName: value }));
-  validateField("BankName", value);
-}}
-
-/>
-{errors.BankName && (
-  <p className="text-xs text-red-500">{errors.BankName}</p>
-)}
-              </div>
-              <div className="space-y-1"> 
-<label className="text-xs font-medium text-gray-600">
-    IFSC Code <span className="text-red-500">*</span>
-  </label>
-              <input
-                // placeholder="IFSC Code"
-                className="border p-2 w-full"
-                value={form.IFSCcode}
-                onChange={e => {
-  const value = e.target.value;
-  setForm(prev => ({ ...prev, IFSCcode: value }));
-  validateField("IFSCcode", value);
-}}
-
-/>
-{errors.IFSCcode && (
-  <p className="text-xs text-red-500">{errors.IFSCcode}</p>
-)}
-</div>
-</div>
-              <div className="flex justify-between">
+              <div className="flex flex-col sm:flex-row justify-between gap-3 pt-3 sm:pt-4 border-t border-gray-100">
                 <button onClick={() => setStep(2)} className="
-    px-6 py-2 rounded
-    text-gray-700 bg-gray-300
-    border border-gray-300
-    transition-all duration-200
-    hover:bg-gray-200 hover:border-gray-400
-    hover:shadow-sm
-    active:scale-95
-  "
->
-  Back
-</button>
-               <button
-  onClick={() => setStep(4)}
-  disabled={!canProceedStep(3)}
-  className={`px-6 py-2 rounded text-white ${
-    !canProceedStep(3)
-      ? "bg-gray-400 cursor-not-allowed"
-      : "bg-green-700 hover:bg-green-800"
-  }`}
->
-  Next
-</button>
-
-
+                  px-5 sm:px-8 py-2 sm:py-3 rounded-lg sm:rounded-xl text-sm sm:text-base
+                  text-gray-700 bg-gray-100
+                  border-2 border-gray-200
+                  transition-all duration-200
+                  hover:bg-gray-200 hover:border-gray-300
+                  hover:shadow-md
+                  active:scale-95
+                  font-semibold flex items-center gap-2 justify-center
+                ">
+                  <span>←</span> Back
+                </button>
+                <button
+                  onClick={() => setStep(4)}
+                  disabled={!canProceedStep(3)}
+                  className={`px-5 sm:px-8 py-2 sm:py-3 rounded-lg sm:rounded-xl text-white font-semibold text-sm sm:text-base transition-all duration-200 flex items-center gap-2 justify-center
+                    ${!canProceedStep(3)
+                      ? "bg-gray-300 cursor-not-allowed"
+                      : "bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 hover:shadow-lg transform hover:-translate-y-0.5"
+                    }`}
+                >
+                  Next Step <span>→</span>
+                </button>
               </div>
             </div>
           )}
 
           {/* STEP 4 */}
           {step === 4 && (
-            
-            <div className="bg-blue-50 rounded-xl border shadow-sm p-6 space-y-6">
-                
-              <button
-  onClick={pickLocation}
-  className="
-    flex items-center gap-2
-    px-5 py-2.5
-    bg-gray-300 text-gray-600
-    rounded-lg
-    shadow-md
-    hover:bg-gray-400
-    hover:shadow-lg
-    transition-all
-    active:scale-95
-  "
->
-  🌏 Pick Location from Map
-</button>
+            <div className="bg-white rounded-xl border border-gray-200 shadow-xl p-4 sm:p-6 space-y-4 sm:space-y-6 m-3 sm:m-6">
+              <h2 className="text-xl sm:text-2xl font-bold text-gray-800 mb-4 sm:mb-6 flex items-center gap-2">
+                Address Details
+              </h2>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-<div className="space-y-1 relative">
-  <label className="text-xs font-medium text-gray-600">
-    Pincode <span className="text-red-500">*</span>
-  </label>
+              {/* Compact Location Selection - Just a button */}
+              <div className="mb-4">
+                <div className="flex items-center gap-2 sm:gap-3 mb-2">
+                  <span className="text-xs sm:text-sm font-semibold text-gray-700">Location</span>
+                  {locationSelected ? (
+                    <span className="text-[10px] sm:text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">
+                      ✓ Selected
+                    </span>
+                  ) : (
+                    <span className="text-[10px] sm:text-xs text-red-500">* Required</span>
+                  )}
+                </div>
 
-  {/* SELECT BOX */}
-  <div
-    onClick={() => setPincodeOpen(prev => !prev)}
-    className="border h-10 rounded px-3 w-full flex items-center justify-between cursor-pointer bg-white border p-2 w-full"
-  >
-    <span className={form.PincodeID ? "" : "text-gray-500  "}>
-     {form.PincodeID
-  ? (() => {
-      const selected = pincodes.find(p => p.PincodeID === form.PincodeID);
-      return selected
-        ? `${selected.Pincode} - ${selected.AreaStreetSectorVillage}`
-        : "Select Pincode";
-    })()
-  : "Select Pincode"}
-
-    </span>
-    <span className="text-gray-500">▾</span>
-  </div>
-
-  {/* DROPDOWN */}
-  {pincodeOpen && (
-    <div className="absolute z-50 mt-1 w-full bg-white border rounded shadow max-h-48 overflow-y-auto">
-      {pincodes.map(p => (
-  <div
-    key={p.PincodeID}
-    onClick={() => {
-      setForm(prev => ({ ...prev, PincodeID: p.PincodeID }));
-      validateField("PincodeID", p.PincodeID);
-      setPincodeOpen(false);
-    }}
-    className="px-3 py-2 text-xs hover:bg-gray-100 cursor-pointer"
-  >
-    {p.Pincode} - {p.AreaStreetSectorVillage}
-  </div>
-))}
-
-      {errors.PincodeID && (
-  <p className="text-xs text-red-500">{errors.PincodeID}</p>
-)}
-
-    </div>
-  )}
-</div>
-
-
-<div className="space-y-1"> 
-
-  <label className="text-xs font-medium text-gray-600">
-    Flat/House.No <span className="text-red-500">*</span>
-  </label>
-<input
-  className="border p-2 w-full"
-  value={form.FlatHouseNoBuilding}
-  onChange={e => {
-    const value = e.target.value;
-    setForm(prev => ({ ...prev, FlatHouseNoBuilding: value }));
-    validateField("FlatHouseNoBuilding", value);
-  }}
-/>
-
-{errors.FlatHouseNoBuilding && (
-  <p className="text-xs text-red-500">{errors.FlatHouseNoBuilding}</p>
-)}
-
-              </div>
-              <div className="space-y-1"> 
-<label className="text-xs font-medium text-gray-600">
-    Area/ Street <span className="text-red-500">*</span>
-  </label>
-              <input
-                
-                className="border p-2 w-full"
-                value={form.AreaStreetSectorVillage}
-                
-               onChange={e => {
-  const value = e.target.value;
-  setForm(prev => ({ ...prev, AreaStreetSectorVillage: value }));
-  validateField("AreaStreetSectorVillage", value);
-}}
-
-/>
-{errors.AreaStreetSectorVillage && (
-  <p className="text-xs text-red-500">{errors.AreaStreetSectorVillage}</p>
-)}
-              </div>
-              <div className="space-y-1"> 
-<label className="text-xs font-medium text-gray-600">
-    Landmark<span className="text-red-500">*</span>
-  </label>
-              <input
-                // placeholder="Town / City"
-                className="border p-2 w-full"
-                value={form.Landmark}
-                 onChange={e => {
-  const value = e.target.value;
-  setForm(prev => ({ ...prev, Landmark: value }));
-  validateField("Landmark", value);
-}}
-/>
-{errors.Landmark && (
-  <p className="text-xs text-red-500">{errors.Landmark}</p>
-)}
-              </div>
-              <div className="space-y-1"> 
-<label className="text-xs font-medium text-gray-600">
-    Town/ City <span className="text-red-500">*</span>
-  </label>
-              <input
-                // placeholder="Town / City"
-                className="border p-2 w-full"
-                value={form.TownCity}
-               onChange={e => {
-  const value = e.target.value;
-  setForm(prev => ({ ...prev, TownCity: value }));
-  validateField("TownCity", value);
-}}
-
-/>
-{errors.TownCity && (
-  <p className="text-xs text-red-500">{errors.TownCity}</p>
-)}
-              </div>
-              <div className="space-y-1"> 
-<label className="text-xs font-medium text-gray-600">
-    State<span className="text-red-500">*</span>
-  </label>
-              <input
-                // placeholder="State"
-                className="border p-2 w-full"
-                value={form.State}
-                onChange={e => {
-  const value = e.target.value;
-  setForm(prev => ({ ...prev, State: value }));
-  validateField("State", value);
-}}
-
-/>
-{errors.State && (
-  <p className="text-xs text-red-500">{errors.State}</p>
-)}
-              </div>
-              </div>
-              <div className="space-y-1"> 
-<label className="text-xs font-medium text-gray-600">
-    Description <span className="text-red-500">*</span>
-  </label>
-              <textarea
-                // placeholder="Description"
-                className="border p-2 w-full"
-                value={form.Description}
-                onChange={e => {
-  const value = e.target.value;
-  setForm(prev => ({ ...prev, Description: value }));
-  validateField("Description", value);
-}}
-
-/>
-{errors.Description && (
-  <p className="text-xs text-red-500">{errors.Description}</p>
-)}
-              
-</div>
-              <div className="flex justify-between">
-                <button onClick={() => setStep(3)} className="
-    px-6 py-2 rounded
-    text-gray-700 bg-gray-300
-    border border-gray-300
-    transition-all duration-200
-    hover:bg-gray-200 hover:border-gray-400
-    hover:shadow-sm
-    active:scale-95
-  "
->
-  Back
-</button>
                 <button
-  onClick={isEdit ? handleUpdateStore : handleAddStore}
-  disabled={!canProceedStep(4)}
-  className={`px-6 py-2 rounded text-white ${
-    !canProceedStep(4)
-      ? "bg-gray-400 cursor-not-allowed"
-      : "bg-green-700 hover:bg-green-800"
-  }`}
->
-  {isEdit ? "Update Store" : "Add Store"}
-</button>
+                  onClick={openMapPicker}
+                  className="bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium hover:bg-blue-700 transition-colors inline-flex items-center gap-2"
+                >
+                  <span>📍</span>
+                  {locationSelected ? "Change Location" : "Pick Location from Map"}
+                </button>
 
-    
+                {errors.Location && (
+                  <p className="text-xs text-red-500 mt-2">{errors.Location}</p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mt-4 sm:mt-6">
+                <div className="space-y-1 sm:space-y-2 relative">
+                  <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                    Pincode <span className="text-red-500">*</span>
+                  </label>
+
+                  <div
+                    onClick={() => setPincodeOpen(prev => !prev)}
+                    className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full flex items-center justify-between cursor-pointer bg-white hover:border-green-500 transition-all duration-200 text-sm"
+                  >
+                    <span className={form.PincodeID ? "text-gray-700 truncate" : "text-gray-400 truncate"}>
+                      {form.PincodeID
+                        ? (() => {
+                          const selected = pincodes.find(p => p.PincodeID === form.PincodeID);
+                          return selected
+                            ? `${selected.Pincode} - ${selected.AreaStreetSectorVillage}`
+                            : "Select Pincode";
+                        })()
+                        : "Select Pincode"}
+                    </span>
+                    <span className="text-gray-500 text-lg sm:text-xl">▾</span>
+                  </div>
+
+                  {pincodeOpen && (
+                    <div className="absolute z-50 mt-1 w-full bg-white border-2 border-gray-200 rounded-lg sm:rounded-xl shadow-xl max-h-48 sm:max-h-60 overflow-y-auto">
+                      {pincodes.map(p => (
+                        <div
+                          key={p.PincodeID}
+                          onClick={() => {
+                            setForm(prev => ({ ...prev, PincodeID: p.PincodeID }));
+                            validateField("PincodeID", p.PincodeID);
+                            setPincodeOpen(false);
+                          }}
+                          className="px-3 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm hover:bg-gradient-to-r hover:from-green-50 hover:to-blue-50 cursor-pointer border-b border-gray-100 last:border-0 transition-all duration-150"
+                        >
+                          <span className="font-semibold">{p.Pincode}</span> - {p.AreaStreetSectorVillage}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {errors.PincodeID && (
+                    <p className="text-xs text-red-500 flex items-center gap-1 mt-1">
+                      <span>⚠️</span> {errors.PincodeID}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1 sm:space-y-2">
+                  <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                    Flat/House No <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none"
+                    placeholder="Enter flat/house number"
+                    value={form.FlatHouseNoBuilding}
+                    onChange={e => {
+                      const value = e.target.value;
+                      setForm(prev => ({ ...prev, FlatHouseNoBuilding: value }));
+                      validateField("FlatHouseNoBuilding", value);
+                    }}
+                  />
+                  {errors.FlatHouseNoBuilding && (
+                    <p className="text-xs text-red-500 flex items-center gap-1 mt-1">
+                      <span>⚠️</span> {errors.FlatHouseNoBuilding}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1 sm:space-y-2">
+                  <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                    Area/Street <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none"
+                    placeholder="Enter area/street"
+                    value={form.AreaStreetSectorVillage}
+                    onChange={e => {
+                      const value = e.target.value;
+                      setForm(prev => ({ ...prev, AreaStreetSectorVillage: value }));
+                      validateField("AreaStreetSectorVillage", value);
+                    }}
+                  />
+                  {errors.AreaStreetSectorVillage && (
+                    <p className="text-xs text-red-500 flex items-center gap-1 mt-1">
+                      <span>⚠️</span> {errors.AreaStreetSectorVillage}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1 sm:space-y-2">
+                  <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                    Landmark <span className="text-gray-400 text-[10px] sm:text-xs">(Optional)</span>
+                  </label>
+                  <input
+                    className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none"
+                    placeholder="Enter landmark (optional)"
+                    value={form.Landmark}
+                    onChange={e => {
+                      const value = e.target.value;
+                      setForm(prev => ({ ...prev, Landmark: value }));
+                    }}
+                  />
+                </div>
+
+                <div className="space-y-1 sm:space-y-2">
+                  <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                    Town/City <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none"
+                    placeholder="Enter town/city"
+                    value={form.TownCity}
+                    onChange={e => {
+                      const value = e.target.value;
+                      setForm(prev => ({ ...prev, TownCity: value }));
+                      validateField("TownCity", value);
+                    }}
+                  />
+                  {errors.TownCity && (
+                    <p className="text-xs text-red-500 flex items-center gap-1 mt-1">
+                      <span>⚠️</span> {errors.TownCity}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1 sm:space-y-2">
+                  <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                    State <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none"
+                    placeholder="Enter state"
+                    value={form.State}
+                    onChange={e => {
+                      const value = e.target.value;
+                      setForm(prev => ({ ...prev, State: value }));
+                      validateField("State", value);
+                    }}
+                  />
+                  {errors.State && (
+                    <p className="text-xs text-red-500 flex items-center gap-1 mt-1">
+                      <span>⚠️</span> {errors.State}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-1 sm:space-y-2">
+                <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                  Description <span className="text-gray-400 text-[10px] sm:text-xs">(Optional)</span>
+                </label>
+                <textarea
+                  className="border-2 border-gray-200 h-20 sm:h-24 rounded-lg sm:rounded-xl px-3 sm:px-4 py-2 sm:py-3 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none resize-none"
+                  placeholder="Enter additional description (optional)"
+                  value={form.Description}
+                  onChange={e => {
+                    const value = e.target.value;
+                    setForm(prev => ({ ...prev, Description: value }));
+                  }}
+                />
+              </div>
+
+              <div className="flex flex-col sm:flex-row justify-between gap-3 pt-3 sm:pt-4 border-t border-gray-100">
+                <button onClick={() => setStep(3)} className="
+                  px-5 sm:px-8 py-2 sm:py-3 rounded-lg sm:rounded-xl text-sm sm:text-base
+                  text-gray-700 bg-gray-100
+                  border-2 border-gray-200
+                  transition-all duration-200
+                  hover:bg-gray-200 hover:border-gray-300
+                  hover:shadow-md
+                  active:scale-95
+                  font-semibold flex items-center gap-2 justify-center
+                ">
+                  <span>←</span> Back
+                </button>
+                <button
+                  onClick={isEdit ? handleUpdateStore : handleAddStore}
+                  disabled={!canProceedStep(4)}
+                  className={`px-5 sm:px-8 py-2 sm:py-3 rounded-lg sm:rounded-xl text-white font-semibold text-sm sm:text-base transition-all duration-200 flex items-center gap-2 justify-center
+                    ${!canProceedStep(4)
+                      ? "bg-gray-300 cursor-not-allowed"
+                      : "bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 hover:shadow-lg transform hover:-translate-y-0.5"
+                    }`}
+                >
+                  {isEdit ? "Update Store" : "Add Store"} <span>✓</span>
+                </button>
               </div>
             </div>
-            
           )}
-          {/* step 5 */}
+
+          {/* Step 5 - Store Incharge Creation */}
           {step === 5 && (
-  <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[999]">
-    <div className="relative bg-[#F5F0F7] rounded-2xl w-[360px] p-6 space-y-4">
-            <button
-  onClick={() => setStep(4)}
-  className="absolute top-1 right-2 text-black hover:text-black-300 text-xl font-bold"
-  aria-label="Close"
->
-  ×
-</button>
+            <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[999] p-4">
+              <div className="relative bg-white rounded-xl sm:rounded-2xl w-full max-w-[400px] p-5 sm:p-8 shadow-2xl transform transition-all">
+                <button
+                  onClick={() => setStep(4)}
+                  className="absolute top-3 sm:top-4 right-3 sm:right-4 text-gray-500 hover:text-gray-700 text-xl sm:text-2xl font-bold"
+                  aria-label="Close"
+                >
+                  ×
+                </button>
 
+                <div className="text-center mb-4 sm:mb-6">
+                  <div className="text-4xl sm:text-5xl mb-3 sm:mb-4">👤</div>
+                  <h2 className="text-xl sm:text-2xl font-bold text-gray-800">Create Store Incharge</h2>
+                  <p className="text-xs sm:text-sm text-gray-500 mt-1">Assign a manager for this store</p>
+                </div>
 
-      <h2 className="text-xl text-white font-semibold text-center bg-green-700">
-        Create Store Incharge
-      </h2>
+                <div className="space-y-3 sm:space-y-4">
+                  <div>
+                    <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                      Mobile Number <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      maxLength={10}
+                      className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none"
+                      placeholder="Enter 10 digit mobile number"
+                      value={inchargeForm.MobileNumber}
+                      onChange={e => {
+                        const value = e.target.value;
+                        setInchargeForm(prev => ({ ...prev, MobileNumber: value }));
+                        validateInchargeField("MobileNumber", value);
+                        checkMobile(value);
+                      }}
+                    />
+                    {errors.MobileNumber && (
+                      <p className="text-xs text-red-500 flex items-center gap-1 mt-1">
+                        <span>⚠️</span> {errors.MobileNumber}
+                      </p>
+                    )}
+                    {checkingMobile && (
+                      <p className="text-xs text-blue-500 mt-1">Checking mobile...</p>
+                    )}
+                  </div>
 
-      {/* Mobile */}
-      <label className="text-xs font-medium text-gray-600">
-    Mobile Number <span className="text-red-500">*</span>
-  </label>
-      <input
-        // placeholder="Mobile Number *"
-        maxLength={10}
-        className="border p-2 w-full rounded"
-        value={inchargeForm.MobileNumber}
-        onChange={e => {
-  const value = e.target.value;
-  setInchargeForm(prev => ({ ...prev, MobileNumber: value }));
-  validateInchargeField("MobileNumber", value);
-  checkMobile(value);
-}}
+                  {showConvertWarning && (
+                    <div className="bg-orange-50 border border-orange-200 rounded-lg sm:rounded-xl p-2 sm:p-3">
+                      <p className="text-xs text-orange-700 flex items-center gap-2">
+                        <span className="text-base sm:text-lg">⚠️</span>
+                        User exists as <strong>Customer</strong>. They will be converted to <strong>Store Incharge</strong>.
+                      </p>
+                    </div>
+                  )}
 
-      />
-      {errors.MobileNumber && (
-  <p className="text-xs text-red-500">{errors.MobileNumber}</p>
-)}
+                  {userRoleType === "OTHER" && (
+                    <div className="bg-red-50 border border-red-200 rounded-lg sm:rounded-xl p-2 sm:p-3">
+                      <p className="text-xs text-red-700 flex items-center gap-2">
+                        <span className="text-base sm:text-lg">❌</span>
+                        User exists with another role and cannot be made Store Incharge.
+                      </p>
+                    </div>
+                  )}
 
+                  <div>
+                    <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                      Full Name <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none"
+                      placeholder="Enter full name"
+                      disabled={userRoleType === "OTHER"}
+                      value={inchargeForm.FullName}
+                      onChange={e => {
+                        const value = e.target.value;
+                        setInchargeForm(prev => ({ ...prev, FullName: value }));
+                        validateInchargeField("FullName", value);
+                      }}
+                    />
+                    {errors.FullName && (
+                      <p className="text-xs text-red-500 flex items-center gap-1 mt-1">
+                        <span>⚠️</span> {errors.FullName}
+                      </p>
+                    )}
+                  </div>
 
-      {checkingMobile && (
-        <p className="text-xs text-gray-500">Checking mobile...</p>
-      )}
+                  <div>
+                    <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                      Email
+                    </label>
+                    <input
+                      className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none"
+                      placeholder="Enter email address"
+                      disabled={userRoleType === "OTHER"}
+                      value={inchargeForm.Email}
+                      onChange={e => {
+                        const value = e.target.value;
+                        setInchargeForm(prev => ({ ...prev, Email: value }));
+                        validateInchargeField("Email", value);
+                      }}
+                    />
+                    {errors.Email && (
+                      <p className="text-xs text-red-500 flex items-center gap-1 mt-1">
+                        <span>⚠️</span> {errors.Email}
+                      </p>
+                    )}
+                  </div>
 
-      {mobileExists && (
-        <p className="text-xs text-red-500">
-          User with this mobile number & user type already exists
-        </p>
-      )}
+                  <div>
+                    <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                      Password <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="password"
+                      className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none"
+                      placeholder="Enter password"
+                      disabled={userRoleType === "OTHER"}
+                      value={inchargeForm.Password}
+                      onChange={e => {
+                        const value = e.target.value;
+                        setInchargeForm(prev => ({ ...prev, Password: value }));
+                        validateInchargeField("Password", value);
+                      }}
+                    />
+                    {errors.Password && (
+                      <p className="text-xs text-red-500 flex items-center gap-1 mt-1">
+                        <span>⚠️</span> {errors.Password}
+                      </p>
+                    )}
+                  </div>
+                </div>
 
+                <button
+                  disabled={
+                    userRoleType === "OTHER" ||
+                    !!errors.MobileNumber ||
+                    !!errors.FullName ||
+                    !!errors.Password
+                  }
+                  onClick={handleCreateIncharge}
+                  className={`w-full mt-5 sm:mt-6 py-2 sm:py-3 rounded-lg sm:rounded-xl text-white font-semibold text-sm sm:text-base transition-all duration-200
+                    ${userRoleType === "OTHER" ||
+                      errors.MobileNumber ||
+                      errors.FullName ||
+                      errors.Password
+                      ? "bg-gray-300 cursor-not-allowed"
+                      : "bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 hover:shadow-lg transform hover:-translate-y-0.5"
+                    }`}
+                >
+                  Create Incharge
+                </button>
+              </div>
+            </div>
+          )}
 
-<label className="text-xs font-medium text-gray-600">
-    Full Name <span className="text-red-500">*</span>
-  </label>
-      <input
-        // placeholder="Full Name *"
-        className="border p-2 w-full rounded"
-        disabled={mobileExists}
-        value={inchargeForm.FullName}
-        onChange={e => {
-  const value = e.target.value;
-  setInchargeForm(prev => ({ ...prev, FullName: value }));
-  validateInchargeField("FullName", value);
-}}
-
-      />
-      {errors.FullName && (
-  <p className="text-xs text-red-500">{errors.FullName}</p>
-)}
-
-<label className="text-xs font-medium text-gray-600">
-    Email <span className="text-red-500">*</span>
-  </label>
-      <input
-        // placeholder="Email"
-        className="border p-2 w-full rounded"
-        disabled={mobileExists}
-        value={inchargeForm.Email}
-        onChange={e => {
-  const value = e.target.value;
-  setInchargeForm(prev => ({ ...prev, Email: value }));
-  validateInchargeField("Email", value);
-}}
-
-      />
-      {errors.Email && (
-  <p className="text-xs text-red-500">{errors.Email}</p>
-)}
-
-<label className="text-xs font-medium text-gray-600">
-    Password <span className="text-red-500">*</span>
-  </label>
-      <input
-        type="password"
-        // placeholder="Password *"
-        className="border p-2 w-full rounded"
-        disabled={mobileExists}
-        value={inchargeForm.Password}
-        onChange={e => {
-  const value = e.target.value;
-  setInchargeForm(prev => ({ ...prev, Password: value }));
-  validateInchargeField("Password", value);
-}}
-
-      />
-{errors.Password && (
-  <p className="text-xs text-red-500">{errors.Password}</p>
-)}
-
-      <button
-  disabled={
-    mobileExists ||
-    !!errors.MobileNumber ||
-    !!errors.FullName ||
-    !!errors.Email ||
-    !!errors.Password
-  }
-  onClick={handleCreateIncharge}
-  className={`w-full py-2 rounded text-white font-medium ${
-    mobileExists ||
-    errors.MobileNumber ||
-    errors.FullName ||
-    errors.Email ||
-    errors.Password
-      ? "bg-gray-400 cursor-not-allowed"
-      : "bg-green-700 hover:bg-green-800"
-  }`}
->
-  Create Incharge
-</button>
-
-
-    </div>
-  </div>
-)}
-{/* Success Popup */}
-{popupMessage && (
-  <div className="fixed bottom-5 left-1/2 -translate-x-1/2
-                  bg-green-500 text-white px-4 py-2
-                  rounded shadow z-50">
-    {popupMessage}
-  </div>
-)}
-
-
-          
+          {/* Success Popup */}
+          {popupMessage && (
+            <div className="fixed bottom-5 left-1/2 -translate-x-1/2
+              bg-gradient-to-r from-green-500 to-green-600 text-white px-4 sm:px-6 py-2 sm:py-3
+              rounded-lg sm:rounded-xl shadow-2xl z-50 animate-bounce text-sm sm:text-base">
+              <div className="flex items-center gap-2">
+                <span>✅</span>
+                {popupMessage}
+              </div>
+            </div>
+          )}
         </main>
-        
       </div>
+
+      {/* Map Picker Modal */}
+      {isMapModalOpen && (
+        <MapPickerModal
+          isOpen={isMapModalOpen}
+          onClose={() => setIsMapModalOpen(false)}
+          onLocationSelect={handleLocationSelect}
+          initialLatitude={form.Latitude ? Number(form.Latitude) : null}
+          initialLongitude={form.Longitude ? Number(form.Longitude) : null}
+          initialAddress={`${form.FlatHouseNoBuilding}, ${form.AreaStreetSectorVillage}, ${form.TownCity}, ${form.State}`.trim().replace(/^,|,$/g, '')}
+        />
+      )}
     </div>
   );
 };

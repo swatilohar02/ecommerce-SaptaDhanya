@@ -17,8 +17,20 @@ const Checkout = () => {
   const [showWarning, setShowWarning] = useState(false);
   const [warningMessage, setWarningMessage] = useState("");
   const { state } = useLocation();
-  const isBuyNow = state?.isBuyNow;
-  const buyNowProduct = state?.product;
+  
+  // Handle both scenarios - cart items or single product
+  const isBuyNow = state?.isBuyNow || false;
+  const fromCart = state?.fromCart || false;
+  
+  // Get items based on source
+  const checkoutItems = fromCart 
+    ? state?.cartItems || [] 
+    : isBuyNow 
+      ? (state?.product ? [state.product] : [])
+      : [];
+
+  console.log("📍 Checkout - isBuyNow:", isBuyNow);
+  console.log(" Products for Checkout:", checkoutItems);
 
   const fetchPincodes = async () => {
     const res = await httpGet("/pincode");
@@ -30,7 +42,50 @@ const Checkout = () => {
     const list = res.data?.data || [];
     const sorted = [...list].sort((a, b) => (b.DefaultAddress || 0) - (a.DefaultAddress || 0));
     setAddresses(sorted);
-    setSelectedAddressId(null);
+    
+    // Get stored pincode from localStorage
+    const storedPincode = localStorage.getItem("pincode");
+    console.log("📍 Stored pincode from localStorage:", storedPincode);
+    
+    // Find default address first
+    const defaultAddress = sorted.find(addr => addr.DefaultAddress === 1);
+    
+    if (defaultAddress) {
+      // If default address exists, select it
+      console.log("📍 Default address found, selecting it:", defaultAddress);
+      setSelectedAddressId(defaultAddress.UserAddressID);
+    } else {
+      // If no default address, try to find address with matching pincode
+      if (storedPincode && pincodes.length > 0) {
+        // Find pincode ID from the stored pincode value
+        const pincodeEntry = pincodes.find(p => String(p.Pincode) === String(storedPincode));
+        
+        if (pincodeEntry) {
+          console.log("📍 Found pincode entry:", pincodeEntry);
+          // Find address with matching PincodeID
+          const matchingAddress = sorted.find(addr => 
+            String(addr.PincodeID) === String(pincodeEntry.PincodeID)
+          );
+          
+          if (matchingAddress) {
+            console.log("📍 Found address with matching pincode, selecting it:", matchingAddress);
+            setSelectedAddressId(matchingAddress.UserAddressID);
+          } else {
+            // No matching pincode address, select first address if available
+            console.log("📍 No address with matching pincode, selecting first address if available");
+            setSelectedAddressId(sorted.length > 0 ? sorted[0].UserAddressID : null);
+          }
+        } else {
+          // Stored pincode not found in pincodes list, select first address
+          console.log("📍 Stored pincode not found in pincodes list, selecting first address");
+          setSelectedAddressId(sorted.length > 0 ? sorted[0].UserAddressID : null);
+        }
+      } else {
+        // No stored pincode, select first address
+        console.log("📍 No stored pincode, selecting first address");
+        setSelectedAddressId(sorted.length > 0 ? sorted[0].UserAddressID : null);
+      }
+    }
   };
 
   const fetchPaymentModes = async () => {
@@ -39,28 +94,62 @@ const Checkout = () => {
   };
 
   useEffect(() => {
-    fetchAddresses();
-    fetchPaymentModes();
-    fetchPincodes();
+    // First fetch pincodes, then fetch addresses
+    const initializeData = async () => {
+      await fetchPincodes();
+      await fetchAddresses();
+      await fetchPaymentModes();
+    };
+    
+    initializeData();
     setShowWarning(false);
     
     const handleClickOutside = (e) => {
-      const isAddressRadio = e.target.closest('.address-radio');
-      const isPaymentRadio = e.target.closest('.payment-radio');
-      
-      if (!isAddressRadio) {
-        setSelectedAddressId(null);
-      }
-      if (!isPaymentRadio) {
-        setSelectedPayment(null);
-      }
-      // Hide warning when user starts interacting
+      // Don't deselect anything - this was causing the issue
+      // Just hide warning when user starts interacting
       setShowWarning(false);
     };
     
     document.addEventListener('click', handleClickOutside);
     return () => document.removeEventListener('click', handleClickOutside);
   }, []);
+
+  // Re-run address selection when pincodes are loaded
+  useEffect(() => {
+    if (pincodes.length > 0 && addresses.length > 0) {
+      // Get stored pincode from localStorage
+      const storedPincode = localStorage.getItem("pincode");
+      console.log("📍 Re-evaluating address selection with pincodes loaded");
+      
+      // Find default address first
+      const defaultAddress = addresses.find(addr => addr.DefaultAddress === 1);
+      
+      if (defaultAddress) {
+        setSelectedAddressId(defaultAddress.UserAddressID);
+      } else {
+        // If no default address, try to find address with matching pincode
+        if (storedPincode) {
+          const pincodeEntry = pincodes.find(p => String(p.Pincode) === String(storedPincode));
+          
+          if (pincodeEntry) {
+            const matchingAddress = addresses.find(addr => 
+              String(addr.PincodeID) === String(pincodeEntry.PincodeID)
+            );
+            
+            if (matchingAddress) {
+              setSelectedAddressId(matchingAddress.UserAddressID);
+            } else {
+              setSelectedAddressId(addresses.length > 0 ? addresses[0].UserAddressID : null);
+            }
+          } else {
+            setSelectedAddressId(addresses.length > 0 ? addresses[0].UserAddressID : null);
+          }
+        } else {
+          setSelectedAddressId(addresses.length > 0 ? addresses[0].UserAddressID : null);
+        }
+      }
+    }
+  }, [pincodes, addresses]);
 
   const getPincodeValue = (pincodeID) => {
     const p = pincodes.find(x => String(x.PincodeID) === String(pincodeID));
@@ -110,20 +199,29 @@ const Checkout = () => {
       setShowWarning(true);
     } else {
       setShowWarning(false);
-      navigate("/ordersum", {
-        state: {
-          userAddressId: selectedAddressId,
-          address: addresses.find(a => a.UserAddressID === selectedAddressId),
-          paymentMode: selectedPayment,
-          paymentModeName: paymentModes.find(p => p.paymentModeID === selectedPayment)?.paymentMode,
-          isBuyNow: isBuyNow || false,
-          product: buyNowProduct || null,
-        },
-      });
+      
+      // Create base state object
+      const orderState: any = {
+        userAddressId: selectedAddressId,
+        address: addresses.find(a => a.UserAddressID === selectedAddressId),
+        paymentMode: selectedPayment,
+        paymentModeName: paymentModes.find(p => p.paymentModeID === selectedPayment)?.paymentMode,
+        isBuyNow: isBuyNow,
+        fromCart: fromCart,
+      };
+      
+      // If from cart, pass all cart items
+      if (fromCart) {
+        orderState.cartItems = checkoutItems;
+      } 
+      // If buy now, pass single product
+      else if (isBuyNow && checkoutItems.length > 0) {
+        orderState.product = checkoutItems[0];
+      }
+      
+      navigate("/ordersum", { state: orderState });
     }
   };
-
-  const hasAddresses = addresses.length > 0;
 
   return (
     <div className="checkout-container">

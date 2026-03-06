@@ -1,4 +1,4 @@
-  import React, {
+import React, {
     useEffect,
     useState,
     useMemo,
@@ -1013,7 +1013,7 @@
                         fontSize: "14px",
                       }}
                     >
-                      No more products to load
+                      
                     </div>
                   )}
                 </>
@@ -1047,112 +1047,120 @@
     navigate: (path: string, state?: any) => void;
   }
 
-  const ProductCard: React.FC<ProductCardProps> = ({
-    product,
-    isInCart,
-    toggleWishlist,
-    isWishlisted,
-    addToCart,
-    navigate,
-  }) => {
-    const handleBuyNow = (e: React.MouseEvent) => {
-      e.stopPropagation();
-      const token = localStorage.getItem("token");
-      if (!token) {
-        window.dispatchEvent(
-          new CustomEvent("openLoginModal", {
-            detail: { product, from: "products" },
-          }),
-        );
-        return;
-      }
-      navigate("/Checkout", {
-        state: {
-          isBuyNow: true,
-          product: { ...product, Quantity: 1 },
-        },
-      });
-    };
+ const ProductCard: React.FC<ProductCardProps> = ({
+  product,
+  isInCart,
+  toggleWishlist,
+  isWishlisted,
+  addToCart,
+  navigate,
+}) => {
+  const handleBuyNow = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const token = localStorage.getItem("token");
+    if (!token) {
+      window.dispatchEvent(
+        new CustomEvent("openLoginModal", {
+          detail: { product, from: "products" },
+        }),
+      );
+      return;
+    }
+    navigate("/Checkout", {
+      state: {
+        isBuyNow: true,
+        product: { ...product, Quantity: 1 },
+      },
+    });
+  };
 
-    const handleCardClick = () => {
-      navigate("/product-details", {
-        state: {
-          productName: product.ProductName,
-          productId: product.StoreProductID,
-        },
-      });
-    };
+  const handleCardClick = () => {
+    navigate("/product-details", {
+      state: {
+        productName: product.ProductName,
+        productId: product.StoreProductID,
+      },
+    });
+  };
 
-    return (
-      <div className="product-card" onClick={handleCardClick}>
-        <button
-          className="wishlist-btn"
-          onClick={(e) => toggleWishlist(product, e)}
-        >
-          {isWishlisted(product.StoreProductID) ? "❤️" : "♡"}
-        </button>
+  // Calculate savings amount
+  const savingsAmount = (product.Rate || 0) - (product.CalculatedAmount || 0);
+  const hasDiscount = product.Discounts > 0 && product.Rate !== product.CalculatedAmount;
 
-        {product.Rate !== product.CalculatedAmount && (
-          <div className="product-discount-badge">
-            {Math.round(
-              ((product.Rate - product.CalculatedAmount) / product.Rate) * 100,
-            )}
-            % OFF
-          </div>
-        )}
+  return (
+    <div className="product-card" onClick={handleCardClick}>
+      <button
+        className="wishlist-btn"
+        onClick={(e) => toggleWishlist(product, e)}
+      >
+        {isWishlisted(product.StoreProductID) ? "❤️" : "♡"}
+      </button>
 
-        <div className="product-img">
-          <img
-            src={
-              product.ProfileUrl
-                ? API_BASE_URL_Image + product.ProfileUrl
-                : "/products/default.png"
-            }
-            alt={product.ProductName}
-          />
+      {hasDiscount && (
+        <div className="product-discount-badge">
+          {product.Discounts}% OFF
         </div>
+      )}
 
-        <div className="product-info">
-          <h4 className="product-name">{product.ProductName}</h4>
+      <div className="product-img">
+        <img
+          src={
+            product.ProfileUrl
+              ? API_BASE_URL_Image + product.ProfileUrl
+              : "/products/default.png"
+          }
+          alt={product.ProductName}
+        />
+      </div>
 
-          <span className="product-unit">
-            ({product.Quantity} {product.Unit})
-          </span>
+      <div className="product-info">
+        <h4 className="product-name">{product.ProductName}</h4>
 
-          <div className="price-row">
+        <span className="product-unit">
+          ({product.Quantity} {product.Unit})
+        </span>
+
+        <div className="price-row">
+          <div className="price-left">
             <span className="offer-price">₹{product.CalculatedAmount}</span>
             {product.Rate !== product.CalculatedAmount && (
               <span className="original-price">₹{product.Rate}</span>
             )}
           </div>
+          {hasDiscount && (
+            <div className="savings-text">
+              Save ₹{savingsAmount.toFixed(2)}
+            </div>
+          )}
+        </div>
 
-          <div className="product-actions">
-            {isInCart(product.StoreProductID) ? (
-              <button
-                className="add-cart-btn"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  navigate("/cart");
-                }}
-              >
-                Go to Cart
-              </button>
-            ) : (
-              <button
-                className="add-cart-btn"
-                onClick={(e) => addToCart(product, e)}
-              >
-                Add to Cart
-              </button>
-            )}
-
-            <button className="buy-now-btn" onClick={handleBuyNow}>
-              Buy Now
+        <div className="product-actions">
+          {isInCart(product.StoreProductID) ? (
+            <button
+              className="add-cart-btn go-to-cart-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                navigate("/cart");
+              }}
+            >
+              Go to Cart
             </button>
-          </div>
+          ) : (
+            <button
+              className="add-cart-btn"
+              onClick={(e) => addToCart(product, e)}
+            >
+              Add to Cart
+            </button>
+          )}
+
+          <button className="buy-now-btn" onClick={handleBuyNow}>
+            Buy Now
+          </button>
         </div>
       </div>
-    );
-  };
+    </div>
+  );
+};
 
   export default Products;

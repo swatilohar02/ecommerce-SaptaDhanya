@@ -1,4 +1,3 @@
-
 /* -------------------- VARIABLES -------------------- */
 :root {
   --primary: #163d33;
@@ -12,270 +11,610 @@
 
 /* -------------------- HEADER LAYOUT -------------------- */
 .header {
-  background: var(--white); border-bottom: 1px solid #eee; position: sticky; top: 0;
-  z-index: 9999; width: 100%;
+  background: var(--white); 
+  border-bottom: 1px solid #eee; 
+  position: sticky; 
+  top: 0;
+  z-index: 9999; 
+  width: 100%;
 }
 .header-container {
-  max-width: 1400px; margin: auto; padding: 14px 32px;
-  display: flex; align-items: center; justify-content: space-between;
+  max-width: 1400px; 
+  margin: 0 auto; 
+  padding: 14px 32px;
+  display: flex; 
+  align-items: center; 
+  justify-content: space-between;
 }
-.header-logo img { height: 65px; }
-.header-menu {
-  display: flex; gap: 26px; margin-left: -200px;
-  font: 600 15.5px "Inter", sans-serif; color: #111827;
-}
-.header-menu span { cursor: pointer; transition: color 0.2s ease; }
-.header-menu span:hover { color: #10b981; }
-.header-icons { display: flex; align-items: center; gap: 20px; font-size: 18px; }
 
-/* -------------------- SEARCH BAR -------------------- */
+/* Desktop Layout - All in one row */
+.header-logo { 
+  flex-shrink: 0;
+}
+.header-logo img { 
+  height: 65px; 
+  display: block;
+  cursor: pointer;
+}
+
+/* Search wrapper for desktop */
+.header-search-wrapper.desktop-search {
+  flex: 1;
+  max-width: 550px;
+  margin: 0 20px;
+}
+
+/* SEARCH BAR - COMPLETELY REMOVED BLUE BORDER */
 .hero-search {
-  background: white; border-radius: 6px; width: 400px; max-width: 450px;
-  display: flex; align-items: center; padding: 2px 16px;
-  margin: auto 60px auto 15px; border: 1px solid var(--gray-border);
-  box-shadow: var(--shadow-sm); transition: var(--transition); cursor: text;
+  background: white; 
+  border-radius: 6px; 
+  width: 100%;
+  display: flex; 
+  align-items: center; 
+  padding: 2px 16px;
+  border: 1px solid var(--gray-border);
+  box-shadow: var(--shadow-sm); 
+  transition: var(--transition); 
+  outline: none !important;
+}
+.hero-search:focus,
+.hero-search:focus-within,
+.hero-search:focus-visible {
+  outline: none !important;
+  border: 1px solid var(--gray-border) !important;
+  box-shadow: var(--shadow-sm) !important;
 }
 .hero-search input {
-  flex: 1; border: none; outline: none; background: transparent;
-  font-size: 14px; font-weight: 500; color: #222; padding: 8px 0;
+  flex: 1; 
+  border: none; 
+  background: transparent;
+  font-size: 14px; 
+  font-weight: 500; 
+  color: #222; 
+  padding: 8px 0;
+  min-width: 0;
+  outline: none !important;
+  box-shadow: none !important;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
 }
-.hero-search input:focus { outline: none; border: none; box-shadow: none; }
+.hero-search input:focus,
+.hero-search input:focus-visible,
+.hero-search input:focus-within,
+.hero-search input:active {
+  outline: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
 .hero-search button {
-  background: transparent; border: none; padding: 0; color: #666;
-  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  background: transparent; 
+  border: none; 
+  padding: 8px;
+  color: #666;
+  display: flex; 
+  align-items: center; 
+  justify-content: center; 
+  cursor: pointer;
+  flex-shrink: 0;
+  outline: none !important;
 }
-.hero-search button:focus { outline: none; border: none; box-shadow: none; }
-.hero-search:focus-within {
-  outline: none; border: 1px solid var(--gray-border); box-shadow: var(--shadow-sm);
+.hero-search button:focus,
+.hero-search button:focus-visible,
+.hero-search button:focus-within,
+.hero-search button:active {
+  outline: none !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
-/* -------------------- PINCODE BUTTON -------------------- */
+/* Header Icons */
+.header-icons { 
+  display: flex; 
+  align-items: center; 
+  gap: 15px; 
+  flex-shrink: 0;
+}
+
+/* PINCODE BUTTON */
+.pincode-wrapper { 
+  position: relative; 
+}
 .pincode-btn {
-  display: flex; align-items: center; gap: 8px; max-width: 450px;
-  padding: 8px 16px; border-radius: 6px; white-space: nowrap; overflow: hidden;
+  display: flex; 
+  align-items: center; 
+  gap: 8px; 
+  padding: 8px 16px; 
+  border-radius: 6px; 
+  white-space: nowrap; 
+  overflow: hidden;
   background: linear-gradient(135deg, var(--white), var(--gray-light));
-  border: 1px solid var(--gray-border); font-size: 14px; font-weight: 600;
-  color: #222; cursor: pointer; box-shadow: var(--shadow-sm); transition: var(--transition);
+  border: 1px solid var(--gray-border); 
+  font-size: 14px; 
+  font-weight: 600;
+  color: #222; 
+  cursor: pointer; 
+  box-shadow: var(--shadow-sm); 
+  transition: var(--transition);
   text-overflow: ellipsis;
+  max-width: 180px;
 }
-.pincode-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
-.pincode-btn:active { transform: scale(0.97); }
+.pincode-btn:hover { 
+  transform: translateY(-2px); 
+  box-shadow: var(--shadow-md); 
+}
+.pincode-btn:active { 
+  transform: scale(0.97); 
+}
 .pincode-text {
-  letter-spacing: 0.3px; max-width: 180px; overflow: hidden;
-  text-overflow: ellipsis; white-space: nowrap; font-weight: 600;
+  letter-spacing: 0.3px; 
+  overflow: hidden;
+  text-overflow: ellipsis; 
+  white-space: nowrap; 
+  font-weight: 600;
+  max-width: 120px;
 }
 
-/* -------------------- PINCODE TOOLTIP - FIXED WIDTH -------------------- */
-.pincode-wrapper { position: relative; }
+/* PINCODE TOOLTIP */
 .pincode-tooltip {
-  position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
-  margin-top: 8px; background: var(--white); color: #333; z-index: 100000;
-  padding: 12px 20px; border-radius: 8px; border: 1px solid #e0e0e0;
-  font-size: 14px; font-weight: 500; white-space: nowrap; width: auto;
-  min-width: 400px; max-width: 500px; box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+  position: absolute; 
+  top: 100%; 
+  left: 50%; 
+  transform: translateX(-50%);
+  margin-top: 8px; 
+  background: var(--white); 
+  color: #333; 
+  z-index: 100000;
+  padding: 12px 20px; 
+  border-radius: 8px; 
+  border: 1px solid #e0e0e0;
+  font-size: 14px; 
+  font-weight: 500; 
+  white-space: nowrap;
+  min-width: 400px; 
+  max-width: 500px; 
+  box-shadow: 0 8px 25px rgba(0,0,0,0.15);
   animation: fadeInTooltip 0.3s ease;
 }
 .pincode-tooltip::before {
-  content: ""; position: absolute; top: -6px; left: 50%;
-  transform: translateX(-50%) rotate(45deg); width: 12px; height: 12px;
-  background: var(--white); border-left: 1px solid #e0e0e0; border-top: 1px solid #e0e0e0;
+  content: ""; 
+  position: absolute; 
+  top: -6px; 
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg); 
+  width: 12px; 
+  height: 12px;
+  background: var(--white); 
+  border-left: 1px solid #e0e0e0; 
+  border-top: 1px solid #e0e0e0;
 }
 @keyframes fadeInTooltip {
   from { opacity: 0; transform: translateX(-50%) translateY(-10px); }
   to { opacity: 1; transform: translateX(-50%) translateY(0); }
 }
 
-/* -------------------- CART -------------------- */
-.cart { position: relative; cursor: pointer; }
-.cart-badge {
-  position: absolute; top: -6px; right: -10px; background: #10b981;
-  color: white; font-size: 11px; padding: 2px 6px; border-radius: 50%;
+/* WISHLIST & CART - Consistent box sizing */
+.wishlist, .cart {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 6px 16px;
+  border-radius: 6px;
+  font-size: 18px;
+  flex-shrink: 0;
+  background: white;
+  border: 1px solid var(--gray-border);
+  box-shadow: var(--shadow-sm);
+  transition: var(--transition);
+  min-width: 36px;
+  min-height: 36px;
+}
+.wishlist:hover, .cart:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+.wishlist:active, .cart:active {
+  transform: scale(0.97);
 }
 
-/* -------------------- USER MENU -------------------- */
-.user-name {
-  display: flex; align-items: center; gap: 1px; background: white;
-  border: 1px solid #e6f4ec; padding: 8px 14px; border-radius: 6px;
-  font-weight: 400; font-size: 13px; color: black; cursor: pointer;
-  box-shadow: var(--shadow-sm); transition: var(--transition);
+/* CART */
+.cart { 
+  position: relative; 
 }
-.user-name:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
-.user-name::after { content: "▾"; font-size: 12px; color: #10b981; transition: transform 0.25s ease; }
-.user-menu.open .user-name::after { transform: rotate(180deg); }
+.cart-badge {
+  position: absolute; 
+  top: -5px; 
+  right: -10px; 
+  background: #10b981;
+  color: white; 
+  font-size: 11px; 
+  padding: 2px 6px; 
+  border-radius: 50%;
+  min-width: 18px;
+  text-align: center;
+}
+
+/* USER - Consistent box sizing for both states */
+.user {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  position: relative;
+}
+
+/* Style for when user is NOT logged in (profile icon) - SAME SIZE AS USER NAME */
+.user:not(.has-user) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: white;
+  border: 1px solid #e6f4ec;
+  padding: 6px 16px;
+  border-radius: 6px;
+  font-size: 18px;
+  min-width: 36px;
+  min-height: 36px;
+  box-shadow: var(--shadow-sm);
+  transition: var(--transition);
+  cursor: pointer;
+}
+
+.user:not(.has-user):hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.user:not(.has-user):active {
+  transform: scale(0.97);
+}
+
+/* Style for when user IS logged in - EXACT SAME SIZE AS PROFILE ICON */
+.user.has-user .user-name {
+  display: flex; 
+  align-items: center; 
+  gap: 8px; 
+  background: white;
+  border: 1px solid #e6f4ec; 
+  padding: 8px 16px; 
+  border-radius: 6px;
+  font-weight: 400; 
+  font-size: 14px; 
+  color: black; 
+  cursor: pointer;
+  box-shadow: var(--shadow-sm); 
+  transition: var(--transition);
+  white-space: nowrap;
+  line-height: 1.5;
+  flex-wrap: nowrap;
+  min-height: 36px;
+}
+
+.user.has-user .user-name:hover { 
+  transform: translateY(-1px); 
+  box-shadow: var(--shadow-md); 
+}
+
+/* Mobile specific adjustments - maintaining same size */
+@media (max-width: 768px) {
+  .user:not(.has-user) {
+    padding: 6px 12px !important;
+    font-size: 16px;
+  }
+  
+  .user.has-user .user-name {
+    padding: 6px 12px !important;
+    font-size: 13px;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 575px) {
+  .user:not(.has-user) {
+    padding: 5px 10px !important;
+    font-size: 15px;
+  }
+  
+  .user.has-user .user-name {
+    padding: 5px 10px !important;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 400px) {
+  .user:not(.has-user) {
+    padding: 4px 8px !important;
+    font-size: 14px;
+  }
+  
+  .user.has-user .user-name {
+    padding: 4px 8px !important;
+    font-size: 11px;
+  }
+}
+
+.user-menu-trigger {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.caret {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-left: 4px;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 5px solid #10b981;
+  transition: transform 0.25s ease;
+  vertical-align: middle;
+}
+.caret.open {
+  transform: rotate(180deg);
+}
 
 .user-dropdown {
-  position: absolute; right: 0; top: 120%; background: var(--white);
-  min-width: 150px; border-radius: 6px; border: 1px solid #eef2f0;
-  box-shadow: 0 16px 35px rgba(0,0,0,0.18); overflow: hidden;
-  z-index: 99999; animation: fadeSlide 0.25s ease;
+  position: absolute; 
+  right: 0; 
+  top: 120%; 
+  background: var(--white);
+  min-width: 150px; 
+  border-radius: 6px; 
+  border: 1px solid #eef2f0;
+  box-shadow: 0 16px 35px rgba(0,0,0,0.18); 
+  overflow: hidden;
+  z-index: 99999; 
+  animation: fadeSlide 0.25s ease;
 }
 .user-dropdown::before {
-  content: ""; position: absolute; top: -8px; right: 35px;
-  width: 20px; height: 20px; background: white; transform: rotate(45deg);
-  border-left: 1px solid #eef2f0; border-top: 1px solid #eef2f0;
+  content: ""; 
+  position: absolute; 
+  top: -8px; 
+  right: 20px;
+  width: 16px; 
+  height: 16px; 
+  background: white; 
+  transform: rotate(45deg);
+  border-left: 1px solid #eef2f0; 
+  border-top: 1px solid #eef2f0;
 }
 .user-dropdown div {
-  padding: 12px 16px; font-size: 14px; font-weight: 500; color: #333;
-  cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease;
+  padding: 12px 16px; 
+  font-size: 14px; 
+  font-weight: 500; 
+  color: #333;
+  cursor: pointer; 
+  transition: all 0.2s ease;
 }
-.user-dropdown div:hover { background: #f0fdf6; color: #10b981; }
-.user-dropdown .logout { color: #dc2626; }
-.user-dropdown .logout:hover { background: #fff1f1; }
+.user-dropdown div:hover { 
+  background: #f0fdf6; 
+  color: #10b981; 
+}
+.user-dropdown .logout { 
+  color: #dc2626; 
+}
+.user-dropdown .logout:hover { 
+  background: #fff1f1; 
+}
 @keyframes fadeSlide {
   from { opacity: 0; transform: translateY(-6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* -------------------- LOGIN/SIGNUP MODALS - Z-INDEX FIX -------------------- */
-#auth-overlay { z-index: 999999 !important; }
-#auth-overlay > div,
-#auth-overlay button,
-#auth-overlay .login-container,
-#auth-overlay .signup-container,
-#auth-overlay form,
-#auth-overlay .modal-content {
-  position: relative; z-index: 999999 !important;
+/* Mobile elements - hidden by default */
+.mobile-user {
+  display: none;
 }
-.auth-modal-overlay { z-index: 999999 !important; }
-
-/* -----------------=== RESPONSIVE BREAKPOINTS ===----------------- */
-
-/* Desktop (1200px - 1399px) */
-@media (max-width: 1399px) and (min-width: 1025px) {
-  .header-container { padding: 14px 30px; }
-  .hero-search { width: 380px; margin-right: 40px; }
-  .header-menu { margin-left: -150px; gap: 22px; }
+.mobile-search {
+  display: none;
+}
+.search-profile-wrapper {
+  display: none;
 }
 
-/* Small Desktop / Tablet Landscape (992px - 1024px) */
-@media (max-width: 1024px) and (min-width: 992px) {
-  .header-container { padding: 12px 25px; }
-  .header-logo img { height: 55px; }
-  .hero-search { width: 320px; margin-right: 30px; margin-left: 10px; }
-  .header-menu { margin-left: -100px; gap: 18px; font-size: 14px; }
-  .header-icons { gap: 15px; }
-  .pincode-btn { padding: 6px 12px; font-size: 13px; }
-  .pincode-text { max-width: 150px; }
+/* -------------------- LOGIN/SIGNUP MODALS -------------------- */
+#auth-overlay { 
+  z-index: 999999 !important; 
 }
 
-/* Tablet (768px - 991px) */
-@media (max-width: 991px) and (min-width: 768px) {
-  .header-container { flex-wrap: wrap; padding: 12px 20px; gap: 12px; }
-  .header-logo { order: 1; }
-  .header-logo img { height: 48px; }
-  .header-icons { order: 2; margin-left: auto; gap: 12px; }
-  .header-search-wrapper { order: 3; width: 100%; }
-  .hero-search { width: 100%; max-width: 100%; margin: 8px 0 0; padding: 8px 16px; }
-  .header-menu { display: none; }
-  .pincode-btn { padding: 6px 12px; font-size: 13px; max-width: 180px; }
-  .pincode-text { max-width: 120px; }
-  .user-name { padding: 6px 12px; font-size: 12px; }
-  /* Toolt ip tablet */
-  .pincode-tooltip { 
-    max-width: 450px; min-width: 350px; font-size: 13px; 
-    padding: 10px 18px; white-space: nowrap; 
+/* -----------------=== MOBILE RESPONSIVE ===----------------- */
+@media (max-width: 768px) {
+  .header-container {
+    flex-wrap: wrap;
+    padding: 10px 16px;
+  }
+
+  /* Hide desktop search on mobile */
+  .desktop-search {
+    display: none !important;
+  }
+
+  /* Show mobile wrapper */
+  .search-profile-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    order: 3;
+    margin-top: 8px;
+  }
+
+  /* Show mobile search and user */
+  .mobile-search {
+    display: block;
+    flex: 1;
+  }
+
+  .mobile-user {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  /* Hide desktop user on mobile */
+  .desktop-user {
+    display: none !important;
+  }
+
+  /* Adjust header icons for mobile */
+  .header-icons {
+    gap: 10px;
+  }
+
+  .pincode-btn {
+    padding: 6px 12px;
+    max-width: 160px;
+  }
+  .pincode-text {
+    max-width: 100px;
+    font-size: 12px;
+  }
+  .pincode-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .wishlist, .cart {
+    padding: 6px 12px;
+    font-size: 17px;
+    min-height: 36px;
+  }
+  .cart-badge {
+    top: -4px;
+    right: -8px;
+    font-size: 10px;
+    padding: 2px 5px;
+    min-width: 16px;
+  }
+
+  .hero-search {
+    padding: 2px 12px;
+  }
+  .hero-search input {
+    font-size: 13px;
+    padding: 6px 0;
   }
 }
 
-/* Mobile (576px - 767px) */
-@media (max-width: 767px) and (min-width: 576px) {
-  .header-container { flex-wrap: wrap; padding: 10px 16px; gap: 10px; }
-  .header-logo { order: 1; }
-  .header-logo img { height: 42px; }
-  .header-icons { order: 2; margin-left: auto; gap: 10px; }
-  .header-search-wrapper { order: 3; width: 100%; }
-  .hero-search { width: 100%; max-width: 100%; margin: 8px 0 0; padding: 6px 14px; }
-  .hero-search input { font-size: 14px; }
-  .header-menu { display: none; }
-  .pincode-btn { padding: 5px 10px; font-size: 12px; max-width: 160px; }
-  .pincode-text { max-width: 100px; font-size: 12px; }
-  .user-name { padding: 5px 10px; font-size: 12px; }
-  .cart-badge { top: -4px; right: -8px; font-size: 10px; padding: 2px 5px; }
-  .wishlist, .cart, .user { font-size: 16px; }
-  /* Tooltip mobile large */
-  .pincode-tooltip { 
-    max-width: 400px; min-width: 300px; font-size: 12px; 
-    padding: 10px 16px; white-space: nowrap; left: 10%; transform: translateX(-10%);
+@media (max-width: 575px) {
+  .header-container {
+    padding: 8px 12px;
   }
-  .pincode-tooltip::before { left: 20%; }
+
+  .header-logo img {
+    height: 42px;
+  }
+
+  .header-icons {
+    gap: 8px;
+  }
+
+  .pincode-btn {
+    padding: 4px 8px;
+    max-width: 140px;
+    gap: 4px;
+  }
+  .pincode-text {
+    max-width: 80px;
+    font-size: 11px;
+  }
+  .pincode-btn svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .wishlist, .cart {
+    padding: 4px 8px;
+    font-size: 16px;
+    min-height: 34px;
+  }
+  .cart-badge {
+    font-size: 9px;
+    padding: 2px 4px;
+    min-width: 14px;
+  }
+
+  .search-profile-wrapper {
+    gap: 8px;
+  }
+
+  .hero-search {
+    padding: 2px 10px;
+  }
+  .hero-search input {
+    font-size: 12px;
+    padding: 5px 0;
+  }
+
+  .user-dropdown {
+    min-width: 140px;
+  }
+  .user-dropdown div {
+    padding: 10px 14px;
+    font-size: 13px;
+  }
 }
 
-/* Small Mobile (480px - 575px) */
-@media (max-width: 575px) and (min-width: 401px) {
-  .header-container { flex-wrap: wrap; padding: 8px 12px; gap: 8px; }
-  .header-logo img { height: 38px; }
-  .header-icons { gap: 8px; }
-  .hero-search { padding: 5px 12px; }
-  .hero-search input { font-size: 13px; }
-  .pincode-btn { padding: 4px 8px; font-size: 11px; max-width: 140px; gap: 4px; }
-  .pincode-btn svg { width: 18px; height: 18px; }
-  .pincode-text { max-width: 85px; font-size: 11px; }
-  .user-name { padding: 4px 8px; font-size: 11px; }
-  .user-name::after { font-size: 10px; }
-  .cart-badge { top: -4px; right: -6px; font-size: 9px; padding: 2px 4px; }
-  .wishlist, .cart, .user { font-size: 15px; }
-  .user-dropdown { min-width: 130px; }
-  .user-dropdown div { padding: 10px 12px; font-size: 12px; }
-  /* Tooltip mobile medium */
-  .pincode-tooltip { 
-    max-width: 360px; min-width: 280px; font-size: 11px; 
-    padding: 8px 14px; white-space: nowrap; left: 5%; transform: translateX(-5%);
-  }
-  .pincode-tooltip::before { left: 15%; }
-}
-
-/* Very Small Mobile (400px and below) */
 @media (max-width: 400px) {
-  .header-container { flex-wrap: wrap; padding: 6px 10px; gap: 6px; }
-  .header-logo img { height: 32px; }
-  .header-icons { gap: 6px; }
-  .hero-search { padding: 4px 10px; }
-  .hero-search input { font-size: 12px; }
-  .hero-search button svg { width: 16px; height: 16px; }
-  .pincode-btn { padding: 3px 6px; font-size: 10px; max-width: 120px; gap: 3px; }
-  .pincode-btn svg { width: 16px; height: 16px; }
-  .pincode-text { max-width: 70px; font-size: 10px; }
-  .user-name { padding: 3px 6px; font-size: 10px; }
-  .user-name::after { font-size: 9px; }
-  .cart-badge { top: -3px; right: -5px; font-size: 8px; padding: 1px 3px; }
-  .wishlist, .cart, .user { font-size: 14px; }
-  .user-dropdown { min-width: 120px; right: -10px; }
-  .user-dropdown div { padding: 8px 10px; font-size: 11px; }
-  .user-dropdown::before { right: 25px; }
-  /* Tooltip mobile small */
-  .pincode-tooltip { 
-    max-width: 320px; min-width: 260px; font-size: 11px; 
-    padding: 8px 12px; white-space: nowrap; overflow-x: auto;
-    left: 5%; transform: translateX(-5%);
+  .header-container {
+    padding: 6px 8px;
   }
-  .pincode-tooltip::before { left: 15%; }
-}
 
-/* Ultra Small Mobile (320px and below) */
-@media (max-width: 320px) {
-  .header-container { padding: 5px 8px; }
-  .header-logo img { height: 28px; }
-  .header-icons { gap: 4px; }
-  .pincode-btn { max-width: 100px; padding: 2px 5px; }
-  .pincode-text { max-width: 60px; }
-  .wishlist, .cart, .user { font-size: 12px; }
-  .user-name { padding: 2px 5px; font-size: 9px; }
-  .hero-search { padding: 3px 8px; }
-  .hero-search input { font-size: 11px; }
-}
-
-/* Large Desktop (1400px+) */
-@media (min-width: 1400px) {
-  .header-container { max-width: 1600px; padding: 16px 40px; }
-  .header-logo img { height: 70px; }
-  .hero-search { width: 450px; }
-}
-
-/* Touch Device Optimizations */
-@media (hover: none) and (pointer: coarse) {
-  .pincode-btn:hover, .user-name:hover, .hero-search:hover {
-    transform: none; box-shadow: var(--shadow-sm);
+  .header-logo img {
+    height: 36px;
   }
-  .pincode-btn:active, .user-name:active { transform: scale(0.97); }
-  .pincode-tooltip { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+  .header-icons {
+    gap: 5px;
+  }
+
+  .pincode-btn {
+    padding: 3px 6px;
+    max-width: 120px;
+    gap: 3px;
+  }
+  .pincode-text {
+    max-width: 65px;
+    font-size: 10px;
+  }
+  .pincode-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .wishlist, .cart {
+    padding: 3px 6px;
+    font-size: 15px;
+    min-height: 32px;
+  }
+  .cart-badge {
+    font-size: 8px;
+    padding: 1px 3px;
+    min-width: 12px;
+  }
+
+  .search-profile-wrapper {
+    gap: 6px;
+  }
+
+  .hero-search {
+    padding: 2px 8px;
+  }
+  .hero-search input {
+    font-size: 11px;
+    padding: 4px 0;
+  }
+  .hero-search button {
+    padding: 4px;
+  }
+
+  .user-dropdown {
+    min-width: 130px;
+  }
+  .user-dropdown div {
+    padding: 8px 12px;
+    font-size: 12px;
+  }
 }

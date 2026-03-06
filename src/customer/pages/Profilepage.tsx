@@ -1,8 +1,8 @@
-
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { API_BASE_URL_Image, httpDelete, httpGet, httpPost, httpPut } from '../../services/http.service';
+import AddressModal from './AddressModal'; // Import the AddressModal component
 import "../styles/Profilepage.css";
 
 // Types
@@ -18,7 +18,9 @@ interface Address {
   Landmark?: string; 
   TownCity?: string; 
   State?: string; 
-  DefaultAddress?: number; 
+  DefaultAddress?: number;
+  Latitude?: number | null;
+  Longitude?: number | null;
 }
 interface Order { 
   TransactionID: number; 
@@ -53,7 +55,9 @@ interface FormData {
   city: string; 
   state: string; 
   isDefault: boolean; 
-  pincodeId: string; 
+  pincodeId: string;
+  latitude: number | null;
+  longitude: number | null;
 }
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -97,17 +101,13 @@ const ProfilePage = () => {
   const [statusFilter, setStatusFilter] = useState("All");
   const [dateFilter, setDateFilter] = useState("All");
   const [pincodeList, setPincodeList] = useState<Pincode[]>([]);
-  const [editingAddressId, setEditingAddressId] = useState<number | null>(null);
+  const [editingAddress, setEditingAddress] = useState<Address | null>(null);
   const [profilePic, setProfilePic] = useState("https://cdn-icons-png.flaticon.com/512/3135/3135715.png");
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState<{ isOpen: boolean; addressId: number | null }>({
     isOpen: false,
     addressId: null
-  });
-
-  const [formData, setFormData] = useState<FormData>({
-    fullName: '', mobile: '', pincode: '', houseNo: '', area: '', landmark: '', city: '', state: '', isDefault: false, pincodeId: ""
   });
 
   // Effects
@@ -126,7 +126,6 @@ const ProfilePage = () => {
     else {
       fetchUserData();
       fetchUserAddresses();
-      loadPincodes();
     }
   }, [USER_ID]);
 
@@ -175,16 +174,6 @@ const ProfilePage = () => {
     }
   };
 
-  const loadPincodes = async () => {
-    try {
-      const response = await httpGet(`/pincode`);
-      const data = response.data?.data || [];
-      setPincodeList(data);
-    } catch (error) { 
-      toast.error("Error loading pincodes");
-    }
-  };
-
   // Helper Functions
   const getStatusColor = (status: string): string => {
     const statusLower = status.toLowerCase();
@@ -224,50 +213,50 @@ const ProfilePage = () => {
     return address;
   };
 
-const filteredOrders = useMemo(() => {
-  return orders.filter(order => {
-    const orderId = String(order.TransactionID || "").toLowerCase();
-    const matchesSearch = orderId.includes(searchInput.toLowerCase().trim());
-    const matchesStatus = statusFilter === "All" || order.DeliveryStatus === statusFilter;
+  const filteredOrders = useMemo(() => {
+    return orders.filter(order => {
+      const orderId = String(order.TransactionID || "").toLowerCase();
+      const matchesSearch = orderId.includes(searchInput.toLowerCase().trim());
+      const matchesStatus = statusFilter === "All" || order.DeliveryStatus === statusFilter;
 
-    let matchesDate = true;
-    const orderDate = new Date(order.CreatedDate);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0); // Reset to start of day
-    
-    if (dateFilter !== "All") {
-      if (dateFilter === "Today") {
-        const orderDateStart = new Date(orderDate);
-        orderDateStart.setHours(0, 0, 0, 0);
-        matchesDate = orderDateStart.getTime() === today.getTime();
-      } 
-      else if (dateFilter === "Yesterday") {
-        const yesterday = new Date(today);
-        yesterday.setDate(yesterday.getDate() - 1);
-        const orderDateStart = new Date(orderDate);
-        orderDateStart.setHours(0, 0, 0, 0);
-        matchesDate = orderDateStart.getTime() === yesterday.getTime();
+      let matchesDate = true;
+      const orderDate = new Date(order.CreatedDate);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      if (dateFilter !== "All") {
+        if (dateFilter === "Today") {
+          const orderDateStart = new Date(orderDate);
+          orderDateStart.setHours(0, 0, 0, 0);
+          matchesDate = orderDateStart.getTime() === today.getTime();
+        } 
+        else if (dateFilter === "Yesterday") {
+          const yesterday = new Date(today);
+          yesterday.setDate(yesterday.getDate() - 1);
+          const orderDateStart = new Date(orderDate);
+          orderDateStart.setHours(0, 0, 0, 0);
+          matchesDate = orderDateStart.getTime() === yesterday.getTime();
+        }
+        else if (dateFilter === "7") {
+          const sevenDaysAgo = new Date(today);
+          sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+          matchesDate = orderDate >= sevenDaysAgo;
+        }
+        else if (dateFilter === "30") {
+          const thirtyDaysAgo = new Date(today);
+          thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+          matchesDate = orderDate >= thirtyDaysAgo;
+        }
+        else if (dateFilter === "90") {
+          const ninetyDaysAgo = new Date(today);
+          ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
+          matchesDate = orderDate >= ninetyDaysAgo;
+        }
       }
-      else if (dateFilter === "7") {
-        const sevenDaysAgo = new Date(today);
-        sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-        matchesDate = orderDate >= sevenDaysAgo;
-      }
-      else if (dateFilter === "30") {
-        const thirtyDaysAgo = new Date(today);
-        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-        matchesDate = orderDate >= thirtyDaysAgo;
-      }
-      else if (dateFilter === "90") {
-        const ninetyDaysAgo = new Date(today);
-        ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
-        matchesDate = orderDate >= ninetyDaysAgo;
-      }
-    }
-    
-    return matchesSearch && matchesStatus && matchesDate;
-  });
-}, [orders, searchInput, statusFilter, dateFilter]);
+      
+      return matchesSearch && matchesStatus && matchesDate;
+    });
+  }, [orders, searchInput, statusFilter, dateFilter]);
 
   // Action Handlers
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -300,101 +289,6 @@ const filteredOrders = useMemo(() => {
     // Handle file upload here
   };
 
-  const handlePincodeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const selectedPincodeId = parseInt(e.target.value);
-    if (!selectedPincodeId) {
-      setFormData({ ...formData, pincodeId: "", pincode: "", city: "", state: "" });
-      return;
-    }
-
-    const matchedPin = pincodeList.find(p => p.PincodeID === selectedPincodeId);
-
-    if (matchedPin) {
-      setFormData({
-        ...formData,
-        pincode: matchedPin.Pincode.toString(),
-        pincodeId: selectedPincodeId.toString(),
-        city: matchedPin.TownCity || "",
-        state: matchedPin.State || 'Maharashtra'
-      });
-    }
-  };
-
-  const openModal = (addr: Address | null = null) => {
-    if (addr) {
-      setEditingAddressId(addr.UserAddressID || null);
-      
-      const matchedPin = pincodeList.find(p => 
-        p.Pincode?.toString() === (addr.Pincode || "").toString()
-      );
-      
-      setFormData({
-        fullName: addr.FullName || '',
-        mobile: addr.MobileNumber || '',
-        pincode: (addr.Pincode || "").toString(),
-        houseNo: addr.FlatHouseNoBuilding || '',
-        area: addr.AreaStreetSectorVillage || '',
-        landmark: addr.Landmark || '',
-        city: addr.TownCity || '',
-        state: addr.State || 'Maharashtra',
-        isDefault: (addr.DefaultAddress === 1) ? true : false,
-        pincodeId: matchedPin ? matchedPin.PincodeID.toString() : (addr.PincodeID?.toString() || "")
-      });
-    } else {
-      setEditingAddressId(null);
-      setFormData({
-        fullName: userData.fullName, 
-        mobile: userData.mobile, 
-        pincode: '', 
-        houseNo: '', 
-        area: '', 
-        landmark: '', 
-        city: '', 
-        state: '', 
-        isDefault: false, 
-        pincodeId: ""
-      });
-    }
-    setShowAddressModal(true);
-  };
-
-  const handleSaveAddress = async () => {
-    if (!formData.city) {
-      toast.error("Please select a Town/City.");
-      return;
-    }
-    setIsSavingAddress(true);
-    const payload = {
-      UserAddressID: editingAddressId || 0, 
-      FullName: formData.fullName, 
-      MobileNumber: formData.mobile,
-      Pincode: formData.pincode, 
-      FlatHouseNoBuilding: formData.houseNo, 
-      AreaStreetSectorVillage: formData.area,
-      Landmark: formData.landmark, 
-      TownCity: formData.city, 
-      State: formData.state, 
-      DefaultAddress: formData.isDefault ? 1 : 0,
-      IsDeleted: 0, 
-      PincodeID: formData.pincodeId, 
-      CreatedBy: USER_ID, 
-      UpdatedBy: USER_ID, 
-      UserID: USER_ID
-    };
-
-    try {
-      if (editingAddressId) await httpPut(`/userAddress`, payload);
-      else await httpPost(`/userAddress`, payload);
-      await fetchUserAddresses();
-      setShowAddressModal(false);
-      toast.success(editingAddressId ? "Address updated!" : "Address added!");
-    } catch (error) { 
-      toast.error("Failed to save address"); 
-    } finally { 
-      setIsSavingAddress(false); 
-    }
-  };
-
   const handleDeleteAddress = async (id: number) => {
     try { 
       await httpDelete(`/userAddress/${id}`); 
@@ -424,6 +318,20 @@ const filteredOrders = useMemo(() => {
     } else {
       toast.error("Unable to view order details");
     }
+  };
+
+  const openAddressModal = (addr: Address | null = null) => {
+    setEditingAddress(addr);
+    setShowAddressModal(true);
+  };
+
+  const closeAddressModal = () => {
+    setShowAddressModal(false);
+    setEditingAddress(null);
+  };
+
+  const handleAddressSaved = () => {
+    fetchUserAddresses();
   };
 
   // Render Profile Tab
@@ -472,7 +380,7 @@ const filteredOrders = useMemo(() => {
             {addresses.length > 0 ? addresses.map((addr, i) => (
               <div key={i} className="addr-item">
                 <div className="addr-actions">
-                  <span className="addr-edit-btn" onClick={() => openModal(addr)}>✏️</span>
+                  <span className="addr-edit-btn" onClick={() => openAddressModal(addr)}>✏️</span>
                   <span className="addr-delete-btn" onClick={() => confirmDeleteAddress(addr.UserAddressID || 0)}>🗑️</span>
                 </div>
                 <strong className="addr-name">{addr.FullName}</strong> 
@@ -483,7 +391,7 @@ const filteredOrders = useMemo(() => {
               </div>
             )) : <p className="no-addresses-text">No addresses found.</p>}
           </div>
-          <button className="primary-btn add-address-btn" onClick={() => openModal()}>+ Add New Address</button>
+          <button className="primary-btn add-address-btn" onClick={() => openAddressModal()}>+ Add New Address</button>
         </div>
       </section>
     </main>
@@ -657,109 +565,6 @@ const filteredOrders = useMemo(() => {
     </div>
   );
 
-  // Render Address Modal
-  const renderAddressModal = () => (
-    showAddressModal && (
-      <div className="modal-backdrop">
-        <div className="modal-content">
-          <h4 className="modal-title">{editingAddressId !== null ? "Edit Address" : "Add New Address"}</h4>
-          <div className="modal-field">
-            <label className="modal-label">Full Name</label>
-            <input 
-              type="text" 
-              className="modal-input" 
-              value={formData.fullName} 
-              onChange={e => setFormData({ ...formData, fullName: e.target.value })} 
-            />
-          </div>
-          <div className="modal-field">
-            <label className="modal-label">Mobile Number</label>
-            <input 
-              type="text" 
-              className="modal-input" 
-              value={formData.mobile} 
-              onChange={e => setFormData({ ...formData, mobile: e.target.value })} 
-            />
-          </div>
-          <div className="modal-field">
-            <label className="modal-label">PinCode</label>
-            <select 
-              className="modal-select" 
-              value={formData.pincodeId} 
-              onChange={handlePincodeChange}
-            >
-              <option value="">Select PinCode</option>
-              {pincodeList.map((p, idx) => (
-                <option key={`pincode-${p.PincodeID || idx}`} value={p.PincodeID}>{p.Pincode}</option>
-              ))}
-            </select>
-          </div>
-          <div className="modal-field">
-            <label className="modal-label">Town/City</label>
-            <input 
-              type="text" 
-              className="modal-input-readonly" 
-              value={formData.city} 
-              placeholder="Select PinCode first" 
-              readOnly 
-            />
-          </div>
-          <div className="modal-field">
-            <label className="modal-label">Flat/House/Building No.</label>
-            <input 
-              type="text" 
-              className="modal-input" 
-              value={formData.houseNo} 
-              onChange={e => setFormData({ ...formData, houseNo: e.target.value })} 
-            />
-          </div>
-          <div className="modal-field">
-            <label className="modal-label">Area/Street/Sector/Village</label>
-            <input 
-              type="text" 
-              className="modal-input" 
-              value={formData.area} 
-              onChange={e => setFormData({ ...formData, area: e.target.value })} 
-            />
-          </div>
-          <div className="modal-field">
-            <label className="modal-label">Landmark</label>
-            <input 
-              type="text" 
-              className="modal-input" 
-              value={formData.landmark} 
-              onChange={e => setFormData({ ...formData, landmark: e.target.value })} 
-            />
-          </div>
-          <div className="modal-checkbox-container">
-            <input 
-              type="checkbox" 
-              className="modal-checkbox" 
-              checked={formData.isDefault} 
-              onChange={() => setFormData({ ...formData, isDefault: !formData.isDefault })} 
-            />
-            <label className="modal-checkbox-label">Make default address</label>
-          </div>
-          <div className="modal-actions">
-            <button 
-              className="primary-btn modal-save-btn" 
-              onClick={handleSaveAddress} 
-              disabled={isSavingAddress}
-            >
-              {isSavingAddress ? "Saving..." : (editingAddressId ? "Update" : "Add")}
-            </button>
-            <button 
-              className="modal-cancel-btn" 
-              onClick={() => setShowAddressModal(false)}
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      </div>
-    )
-  );
-
   return (
     <div className="profile-page-wrapper">
       <ConfirmDialog
@@ -796,7 +601,15 @@ const filteredOrders = useMemo(() => {
           {activeTab === 'profile' ? renderProfileTab() : renderOrdersTab()}
         </div>
         
-        {renderAddressModal()}
+        {/* Address Modal */}
+        {showAddressModal && (
+          <AddressModal
+            userId={USER_ID}
+            address={editingAddress}
+            onClose={closeAddressModal}
+            onSaved={handleAddressSaved}
+          />
+        )}
       </div>
     </div>
   );

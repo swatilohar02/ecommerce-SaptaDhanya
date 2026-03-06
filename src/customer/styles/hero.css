@@ -43,6 +43,96 @@
 /* 21012026 newcode */
 /* ================= HERO.CSS - LOWEST Z-INDEX ================= */
 
+/*.banner-hero {
+  width: 100%;
+  height: 320px;          /* controlled height */
+   /* background: #fde7a3;    optional */ 
+ /* display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.hero-banner-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;   /* THIS IS WHAT YOU WANT */
+  /*display: block;
+} 
+*/
+
+/* .banner-hero {
+  width: 100%;
+  background: transparent;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  padding: 10px 0;   
+}
+
+.hero-banner-img {
+  width: 100%;
+  height: 450px;
+  display: block;
+} */
+ /* MOBILE */
+/* @media (max-width: 768px) {
+  .banner-hero {
+    height: auto;
+    max-height: 250px;
+    width: 100%;
+  }
+} */
+
+/* 21012026 newcode */
+/* ================= HERO.CSS - LOWEST Z-INDEX ================= */
+
+/*.banner-hero {
+  width: 100%;
+  height: 320px;          /* controlled height */
+   /* background: #fde7a3;    optional */ 
+ /* display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.hero-banner-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;   /* THIS IS WHAT YOU WANT */
+  /*display: block;
+} 
+*/
+
+/* .banner-hero {
+  width: 100%;
+  background: transparent;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  padding: 10px 0;   
+}
+
+.hero-banner-img {
+  width: 100%;
+  height: 450px;
+  display: block;
+} */
+ /* MOBILE */
+/* @media (max-width: 768px) {
+  .banner-hero {
+    height: auto;
+    max-height: 250px;
+    width: 100%;
+  }
+} */
+
+/* 21012026 newcode */
+/* ================= HERO.CSS - LOWEST Z-INDEX ================= */
+
 .banner-hero {
   width: 100%;
   display: flex;
@@ -133,20 +223,11 @@
 
 /* MOBILE */
 @media (max-width: 768px) {
-  .hero-cards-container {
-    display: flex;
-    gap: 10px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch; 
-  }
-
   .hero-card {
-    flex: 0 0 90%; 
-    max-width: 90%;
-    min-width: 90%;
-    scroll-snap-align: start; 
-    margin: 0 5px;
+    flex: 0 0 100%; 
+    max-width: 100%;
+    min-width: 100%;
+    margin: 0; /* Removed margin to prevent hiding */
   }
 
   .hero-card-img {

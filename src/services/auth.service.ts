@@ -153,3 +153,14 @@ export const checkMobileExists = (mobileNumber: string) => {
 export const getPincodes = () => {
   return httpGet<PincodeResponse>("/pincode");
 };
+
+// Add this to your existing auth.service.ts
+
+export interface GoogleSignInRequest {
+  email: string;
+  fcmToken?: string;
+}
+
+export const googleSignIn = (payload: GoogleSignInRequest) => {
+  return httpPost<LoginResponse>("/user/loginbyemailormobile", payload);
+};

@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { httpGet, httpDelete, httpPost, httpPut, API_BASE_URL_Image, getDeviceId } from "../../services/http.service";
+import { httpGet, httpDelete, httpPost, API_BASE_URL_Image, getDeviceId } from "../../services/http.service";
 import { useCart } from "../context/CartContext";
 import { toast } from "react-toastify";
+import "../styles/wishlist.css";
+import { FaHome } from "react-icons/fa";
+import { useNavigate } from "react-router-dom";
 
 interface WishlistProduct {
   wishlistID: number;
@@ -18,9 +21,10 @@ const Wishlist: React.FC = () => {
   const [wishlistItems, setWishlistItems] = useState<WishlistProduct[]>([]);
   const [userId, setUserId] = useState(0);
   const deviceId = getDeviceId();
+  const navigate = useNavigate();
 
   const getUserID = () => {
-    const user = JSON.parse(localStorage.getItem("user"));
+    const user = JSON.parse(localStorage.getItem("user") || "null");
     setUserId(user?.userId || 0);
   };
 
@@ -96,92 +100,81 @@ const Wishlist: React.FC = () => {
 
   if (!wishlistItems.length) {
     return (
-      <h2 style={{ textAlign: "center", marginTop: "40px" }}>
-        Your Wishlist is empty
-      </h2>
+      <div className="wishlist-empty">
+        <h2>Your wishlist is empty ❤️</h2>
+        <p>Save your favorite items here</p>
+        <button className="home-btn" onClick={() => navigate('/')} title="Go to Home">
+          <FaHome />
+        </button>
+      </div>
     );
   }
 
   /* ================= UI ================= */
 
   return (
-    <div className="products-grid">
-      {wishlistItems.map((item) => (
-        <div
-          className="product-card"
-          key={`${item.StoreProductID}-${item.StoreID}`}
-        >
-          {/* ❤️ */}
-          <button
-            title="Wishlisted"
-            style={{
-              position: "absolute",
-              top: "10px",
-              right: "10px",
-              background: "transparent",
-              border: "none",
-              fontSize: "18px",
-            }}
+    <div className="wishlist-container">
+      <div className="wishlist-header">
+        <h2 className="wishlist-title">My Wishlist</h2>
+        <button className="home-btn" onClick={() => navigate('/')} title="Go to Home">
+          <FaHome />
+        </button>
+      </div>
+      <div className="wishlist-grid">
+        {wishlistItems.map((item) => (
+          <div
+            className="wishlist-card"
+            key={`${item.StoreProductID}-${item.StoreID}`}
           >
-            ❤️
-          </button>
-
-          <div className="product-img">
-            <img
-              src={`${API_BASE_URL_Image}${item.ProfileUrl}`}
-              alt={item.ProductName}
-            />
-          </div>
-
-          <div className="product-info">
-            <h3>{item.ProductName}</h3>
-
-            <span
-              style={{
-                fontSize: "12px",
-                fontWeight: "bold",
-              }}
+            {/* ❤️ Icon */}
+            <button
+              className="wishlist-heart"
+              title="Wishlisted"
             >
-              ({item.Quantity} {item.Unit})
-            </span>
+              ❤️
+            </button>
 
-            <div className="price-row">
-              <span>₹ {item.Rate}</span>
+            <div className="wishlist-img">
+              <img
+                src={`${API_BASE_URL_Image}${item.ProfileUrl}`}
+                alt={item.ProductName}
+              />
             </div>
 
-            <div
-              className="product-actions"
-              style={{ display: "flex", gap: "10px" }}
-            >
-              {/* MOVE TO CART */}
-              <button
-                onClick={() => handleMoveToCart(item)}
-                style={{
-                  border: "none",
-                  padding: "6px 12px",
-                  borderRadius: "10px",
-                  backgroundColor: "#eedaa7",
-                  cursor: "pointer",
-                }}
-              >
-                Move to Cart
-              </button>
+            <div className="wishlist-info">
+              <h3 className="wishlist-name">{item.ProductName}</h3>
 
-              {/* REMOVE */}
-              <button
-                onClick={() => handleRemoveFromWishlist(item.wishlistID)}
-                style={{
-                  background: "transparent",
-                  border: "none",
-                  cursor: "pointer",
-                }}
-              >
-                🗑️
-              </button>
+              <span className="wishlist-unit">
+                ({item.Quantity} {item.Unit})
+              </span>
+
+              <div className="wishlist-price">
+                ₹ {item.Rate}
+              </div>
+
+              <div className="wishlist-actions">
+                {/* MOVE TO CART */}
+                <button
+                  className="wishlist-cart-btn"
+                  onClick={() => handleMoveToCart(item)}
+                >
+                  <i className="fas fa-shopping-cart"></i>
+                  Move to Cart
+                </button>
+
+                {/* REMOVE */}
+                <button
+                  className="wishlist-remove-btn"
+                  onClick={() => handleRemoveFromWishlist(item.wishlistID)}
+                  title="Remove"
+                >
+                  🗑️
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 };
