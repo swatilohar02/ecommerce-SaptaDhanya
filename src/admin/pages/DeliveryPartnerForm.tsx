@@ -70,9 +70,10 @@ type Step = 1 | 2 | 3 | 4;
 
 const loggedInUser = getLoggedInUser();
 
-const USER_ID = loggedInUser?.UserID ?? loggedInUser?.userId ?? loggedInUser?.userID ?? 148;
-const STORE_ID = loggedInUser?.StoreID ?? loggedInUser?.storeId ?? loggedInUser?.storeID ?? 0;
-
+// const USER_ID = loggedInUser?.UserID ?? loggedInUser?.userId ?? loggedInUser?.userID ?? 148;
+// const STORE_ID = loggedInUser?.StoreID ?? loggedInUser?.storeId ?? loggedInUser?.storeID ?? 0;
+const storeId = Number(localStorage.getItem("storeId"));
+const userId = JSON.parse(localStorage.getItem("user") || "{}")?.userId;
 const toMySQLDateTime = () => {
   const d = new Date();
   return d.toISOString().slice(0, 19).replace("T", " ");
@@ -102,10 +103,10 @@ const DeliveryPartnerForm = ({ mode }: { mode: Mode }) => {
     BankAccountNumber: 0,
     AccountHolderName: "",
     IFSCCode: "",
-    CreatedBy: USER_ID,
-    UpdatedBy: USER_ID,
+    CreatedBy: userId,
+    UpdatedBy: userId,
     IsDeleted: 0,
-    StoreID: STORE_ID
+    StoreID: storeId,
   });
 
   // Assign User Modal State
@@ -130,9 +131,9 @@ const DeliveryPartnerForm = ({ mode }: { mode: Mode }) => {
     EmailID: "",
     Password: "",
     UserTypeID: 5, // Delivery User type
-    StoreID: STORE_ID,
-    CreatedBy: USER_ID,
-    UpdatedBy: USER_ID,
+    StoreID: storeId,
+    CreatedBy: userId,
+    UpdatedBy: userId,
     IsDeleted: 0,
     FCMToken: "",
     VendorInfoID: null
@@ -221,7 +222,7 @@ const DeliveryPartnerForm = ({ mode }: { mode: Mode }) => {
             IFSCCode: String(partner.IFSCCode ?? ""),
             BankAccountNumber: partner.BankAccountNumber || 0,
             VendorTypeID: partner.VendorTypeID || 1,
-            StoreID: partner.StoreID || STORE_ID
+            StoreID: partner.StoreID || storeId
           });
         }
       }
@@ -474,9 +475,9 @@ const DeliveryPartnerForm = ({ mode }: { mode: Mode }) => {
       EmailID: "",
       Password: "",
       UserTypeID: 5,
-      StoreID: STORE_ID,
-      CreatedBy: USER_ID,
-      UpdatedBy: USER_ID,
+      StoreID: storeId,
+      CreatedBy: userId,
+      UpdatedBy: userId,
       IsDeleted: 0,
       FCMToken: "",
       VendorInfoID: null
@@ -543,9 +544,9 @@ const DeliveryPartnerForm = ({ mode }: { mode: Mode }) => {
         EmailID: userFormData.EmailID || "",
         Password: userFormData.Password,
         DeliveryPartnerID: partnerId,
-        StoreID: STORE_ID,
-        CreatedBy: USER_ID,
-        UpdatedBy: USER_ID,
+        StoreID: storeId,
+        CreatedBy:userId,
+        UpdatedBy: userId,
         CreatedDate: toMySQLDateTime(),
         UpdatedDate: toMySQLDateTime(),
         IsDeleted: 0,
@@ -555,7 +556,7 @@ const DeliveryPartnerForm = ({ mode }: { mode: Mode }) => {
       };
 
       const createRes = await apiCreateUser(userPayload);
-      const userId = createRes?.UserID || createRes?.data?.UserID;
+      // const userId = createRes?.UserID || createRes?.data?.UserID;
 
       if (userId) {
         // Create user role
@@ -563,8 +564,8 @@ const DeliveryPartnerForm = ({ mode }: { mode: Mode }) => {
           UserId: userId,
           RoleId: "30",
           IsPrimary: 1,
-          CreatedBy: USER_ID,
-          UpdatedBy: USER_ID,
+          CreatedBy: userId,
+          UpdatedBy: userId,
           IsDeleted: 0
         };
 

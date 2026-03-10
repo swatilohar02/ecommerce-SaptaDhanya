@@ -48,11 +48,8 @@ type Step = 1 | 2 | 3 | 4;
 
 const loggedInUser = getLoggedInUser();
 
-const STORE_ID =
-  loggedInUser?.StoreID ??
-  loggedInUser?.storeId ??
-  loggedInUser?.storeID ??
-  0;
+const storeId = localStorage.getItem("storeId");
+const userId = JSON.parse(localStorage.getItem("user") || "{}")?.userId;
 
 const toMySQLDateTime = () => {
   const d = new Date();
@@ -199,8 +196,8 @@ const ProductForm = ({ mode }: { mode: Mode }) => {
     IsReturnable: 0,
     IsCancellable: 0,
     IsDeleted: 0,
-    CreatedBy: 1,
-    UpdatedBy: 1,
+    CreatedBy: userId,
+    UpdatedBy: userId,
   });
 
   const showPopup = (message: string) => {
@@ -208,13 +205,13 @@ const ProductForm = ({ mode }: { mode: Mode }) => {
     setTimeout(() => setPopupMessage(""), 5000);
   };
 
-  const finalStoreId =
-    productData.StoreID && productData.StoreID > 0 ? productData.StoreID : STORE_ID;
+  const finalStoreId =storeId
+    // productData.StoreID && productData.StoreID > 0 ? productData.StoreID : STORE_ID;
 
   /* ================= API HELPERS (UNCHANGED) ================= */
 
   const apiGetProducts = async () => {
-    const res = await httpGet(`/products/${STORE_ID}`);
+    const res = await httpGet(`/products/${storeId}`);
     return Array.isArray(res?.data?.data) ? res.data.data : [];
   };
 
@@ -323,7 +320,7 @@ const ProductForm = ({ mode }: { mode: Mode }) => {
 
     if (mode === "EDIT" && id) {
       (async () => {
-        const res = await httpGet(`/products/${STORE_ID}`);
+        const res = await httpGet(`/products/${storeId}`);
         const p = res?.data?.data?.find((x: Product) => x.ProductID === Number(id));
 
         if (p) {
@@ -382,8 +379,8 @@ const ProductForm = ({ mode }: { mode: Mode }) => {
       IsReturnable: 0,
       IsCancellable: 0,
       IsDeleted: 0,
-      CreatedBy: 1,
-      UpdatedBy: 1,
+      CreatedBy: userId,
+      UpdatedBy: userId,
     });
 
     //  IMPORTANT RESET
@@ -450,7 +447,7 @@ const ProductForm = ({ mode }: { mode: Mode }) => {
         IsCancellable: productData.IsCancellable,
         IsDeleted: 0,
         ProfileUrl: "",
-        CreatedBy: 1,
+        CreatedBy: userId,
         CreatedDate: toMySQLDateTime(),
         UpdatedDate: toMySQLDateTime(),
       });
@@ -495,7 +492,7 @@ const ProductForm = ({ mode }: { mode: Mode }) => {
       IsCancellable: productData.IsCancellable,
       IsDeleted: 0,
       ProfileUrl: profileUrl,
-      UpdatedBy: 1,
+      UpdatedBy: userId,
       UpdatedDate: toMySQLDateTime(),
     });
 

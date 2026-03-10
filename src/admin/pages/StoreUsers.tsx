@@ -47,6 +47,7 @@ const StoreUsers = () => {
   };
   const [mode, setMode] = useState<"ADD" | "EDIT">("ADD");
   const [selectedUser, setSelectedUser] = useState<StoreUser | null>(null);
+  const userId = JSON.parse(localStorage.getItem("user") || "{}")?.userId;
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteUser, setDeleteUser] = useState<StoreUser | null>(null);
@@ -169,8 +170,8 @@ const StoreUsers = () => {
         EmailID: form.EmailID,
         Password: form.Password,
         IsDeleted: 0,
-        CreatedBy: 1,
-        UpdatedBy: 1,
+        CreatedBy: userId,
+        UpdatedBy: userId,
         CreatedDate: toMySQLDateTime(),
         UpdatedDate: toMySQLDateTime(),
         VendorInfoID: null,
@@ -212,8 +213,8 @@ const StoreUsers = () => {
         EmailID: form.EmailID,
         Password: form.Password,
         IsDeleted: 0,
-        CreatedBy: 1,
-        UpdatedBy: 1,
+        CreatedBy: userId,
+        UpdatedBy: userId,
         CreatedDate: toMySQLDateTime(),
         UpdatedDate: toMySQLDateTime(),
         VendorInfoID: null,
@@ -221,13 +222,13 @@ const StoreUsers = () => {
         DeliveryPartnerID: 0,
       });
 
-      const userId = userRes.data.id.UserID;
+      // const userId = userRes.data.id.UserID;
 
       await httpPost("/user/createuserrole", {
         UserId: userId,
         RoleId: form.RoleId,
-        CreatedBy: 1,
-        UpdatedBy: 1,
+        CreatedBy: userId,
+        UpdatedBy: userId,
         IsDeleted: 0,
         IsPrimary: 1,
       });

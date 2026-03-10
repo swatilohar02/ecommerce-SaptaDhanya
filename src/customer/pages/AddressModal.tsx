@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from 'react-toastify';
 import { httpGet, httpPost, httpPut } from "../../services/http.service";
-//import MapPickerModal from "../../admin/pages/MapPicker";
+import MapPickerModal from "../../admin/pages/MapPicker";
 import "../styles/addressModal.css";
 
 const AddressModal = ({ userId, address, onClose, onSaved }) => {
@@ -622,14 +622,14 @@ const AddressModal = ({ userId, address, onClose, onSaved }) => {
         </div>
       </div>
 
-      {/* <MapPickerModal
+      <MapPickerModal
         isOpen={showMapPicker}
         onClose={() => setShowMapPicker(false)}
         onLocationSelect={handleLocationSelect}
         initialLatitude={form.Latitude}
         initialLongitude={form.Longitude}
         initialAddress={currentAddress}
-      /> */}
+      />
     </>
   );
 };

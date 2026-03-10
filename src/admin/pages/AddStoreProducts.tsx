@@ -30,7 +30,7 @@ const AddStoreProducts: React.FC<AddStoreProductsProps> = ({ storeId: propStoreI
   const [currentPage, setCurrentPage] = useState(1);
   const [initialStoreProducts, setInitialStoreProducts] = useState<Record<number, StoreProductPayload>>({});
   const [popupMessage, setPopupMessage] = useState("");
-
+  const userId = JSON.parse(localStorage.getItem("user") || "{}")?.userId;
   const showPopup = (message: string) => {
     setPopupMessage(message);
     setTimeout(() => setPopupMessage(""), 2000);
@@ -109,8 +109,8 @@ const AddStoreProducts: React.FC<AddStoreProductsProps> = ({ storeId: propStoreI
           Description: p.Descriptions ?? "",
           IsActive: 1,
           IsDeleted: 0,
-          CreatedBy: 1,
-          UpdatedBy: 1,
+          CreatedBy: userId,
+          UpdatedBy: userId,
         });
 
 
@@ -134,8 +134,8 @@ const AddStoreProducts: React.FC<AddStoreProductsProps> = ({ storeId: propStoreI
           Description: exists.Description,
           IsActive: 0,
           IsDeleted: 1,
-          CreatedBy: 1,
-          UpdatedBy: 1,
+          CreatedBy: userId,
+          UpdatedBy: userId,
         });
 
 

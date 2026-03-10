@@ -20,7 +20,7 @@ const DistanceRate: React.FC = () => {
   });
  
   const token = localStorage.getItem("token");
- 
+  const userId = JSON.parse(localStorage.getItem("user") || "{}")?.userId;
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
  
@@ -82,8 +82,8 @@ const DistanceRate: React.FC = () => {
         RainRate: 0,
         PeakHourRate: 0,
         IsDeleted: 0,
-        CreatedBy: 1,
-        UpdatedBy: 1,
+        CreatedBy: userId,
+        UpdatedBy: userId,
       };
  
       await axios.post(`${BASE_URL}/distancerate`, payload, {
@@ -216,46 +216,7 @@ const DistanceRate: React.FC = () => {
  
             </table>
  
-            {/* PAGINATION */}
- 
-            {totalPages >= 1 && (
- 
-              <div className="flex justify-between items-center px-6 pb-6">
- 
-                <span className="text-sm text-gray-600 dark:text-gray-400">
-                  Page {currentPage} of {totalPages}
-                </span>
- 
-                <div className="flex gap-2">
- 
-                  <button
-                    disabled={currentPage === 1}
-                    onClick={() => setCurrentPage(p => p - 1)}
-                    className={`px-3 py-1 rounded ${
-                      currentPage === 1
-                        ? "bg-gray-300 cursor-not-allowed"
-                        : "bg-green-600 text-white hover:bg-green-700"
-                    }`}
-                  >
-                    Prev
-                  </button>
- 
-                  <button
-                    disabled={currentPage === totalPages}
-                    onClick={() => setCurrentPage(p => p + 1)}
-                    className={`px-3 py-1 rounded ${
-                      currentPage === totalPages
-                        ? "bg-gray-300 cursor-not-allowed"
-                        : "bg-green-600 text-white hover:bg-green-700"
-                    }`}
-                  >
-                    Next
-                  </button>
- 
-                </div>
-              </div>
- 
-            )}
+           
  
           </div>
  
@@ -366,7 +327,46 @@ const DistanceRate: React.FC = () => {
  
             </div>
           )}
+  {/* PAGINATION */}
  
+            {totalPages >= 1 && (
+ 
+              <div className="flex justify-between items-center px-6 pb-6 mt-2">
+ 
+                <span className="text-sm text-gray-600 dark:text-gray-400">
+                  Page {currentPage} of {totalPages}
+                </span>
+ 
+                <div className="flex gap-2">
+ 
+                  <button
+                    disabled={currentPage === 1}
+                    onClick={() => setCurrentPage(p => p - 1)}
+                    className={`px-3 py-1 rounded ${
+                      currentPage === 1
+                        ? "bg-gray-300 cursor-not-allowed"
+                        : "bg-green-600 text-white hover:bg-green-700"
+                    }`}
+                  >
+                    Prev
+                  </button>
+ 
+                  <button
+                    disabled={currentPage === totalPages}
+                    onClick={() => setCurrentPage(p => p + 1)}
+                    className={`px-3 py-1 rounded ${
+                      currentPage === totalPages
+                        ? "bg-gray-300 cursor-not-allowed"
+                        : "bg-green-600 text-white hover:bg-green-700"
+                    }`}
+                  >
+                    Next
+                  </button>
+ 
+                </div>
+              </div>
+ 
+            )}
         </main>
  
       </div>

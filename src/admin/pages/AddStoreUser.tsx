@@ -14,23 +14,42 @@ const AddStoreUser = () => {
     Password: "",
     RoleId: "",
   });
+const [storeUserTypeId, setStoreUserTypeId] = useState<number | null>(null);
+const userId = JSON.parse(localStorage.getItem("user") || "{}")?.userId;
+  // STORE USER TYPE ID = 3 
+  // const STORE_USER_TYPE_ID = 3;
 
-  // STORE USER TYPE ID = 3 (example, adjust if needed)
-  const STORE_USER_TYPE_ID = 3;
+ useEffect(() => {
+  const loadData = async () => {
+    try {
+      const rolesRes = await httpGet("/role");
+      setRoles(rolesRes?.data?.data || []);
 
-  useEffect(() => {
-    const loadRoles = async () => {
-      const res = await httpGet("/role");
-      setRoles(res?.data?.data || []);
-    };
-    loadRoles();
-  }, []);
+      const userTypeRes = await httpGet("/userType");
+
+      const types = userTypeRes?.data?.data || [];
+
+      const storeUser = types.find(
+        (t: any) => t.UserType === "Store User"
+      );
+
+      if (storeUser) {
+        setStoreUserTypeId(storeUser.UserTypeID);
+      }
+
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  loadData();
+}, []);
 
   const handleSubmit = async () => {
     try {
       // CREATE USER
       const userRes = await httpPost("/user", {
-        UserTypeID: STORE_USER_TYPE_ID,
+       UserTypeID: storeUserTypeId,
         StoreID: Number(storeId),
         FullName: form.FullName,
         MobileNumber: Number(form.MobileNumber),
@@ -38,18 +57,18 @@ const AddStoreUser = () => {
         Password: form.Password,
         VendorInfoID: null,
         IsDeleted: 0,
-        CreatedBy: 1,
-        UpdatedBy: 1,
+        CreatedBy: userId,
+        UpdatedBy: userId,
       });
 
-      const userId = userRes.data.id.UserID;
+      // const userId = userRes.data.id.UserID;
 
       //  ASSIGN ROLE
       await httpPost("/user/createuserrole", {
         UserId: userId,
         RoleId: form.RoleId,
-        CreatedBy: 1,
-        UpdatedBy: 1,
+        CreatedBy: userId,
+        UpdatedBy: userId,
         IsDeleted: 0,
         IsPrimary: 1,
       });

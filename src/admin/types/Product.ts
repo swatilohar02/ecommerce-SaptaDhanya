@@ -27,8 +27,8 @@ export interface Product {
   IsCancellable: number;
   IsDeleted: number;
 
-  CreatedBy: number;
-  UpdatedBy: number;
+  CreatedBy: string;
+  UpdatedBy: string;
 
   CreatedDate?: string;        
   UpdatedDate?: string;

@@ -16,7 +16,8 @@ const VendorForm: React.FC<VendorFormProps> = ({ mode }) => {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<any>({});
   const isEditMode = mode === "EDIT";
-
+  const userId = JSON.parse(localStorage.getItem("user") || "{}")?.userId;
+  const storeId = Number(localStorage.getItem("storeId"));
   const formatMySQLDate = () => {
     const date = new Date();
     const pad = (num: number) => num.toString().padStart(2, '0');
@@ -25,7 +26,7 @@ const VendorForm: React.FC<VendorFormProps> = ({ mode }) => {
 
   const [vendorData, setVendorData] = useState({
     VendorInfoID: 0,
-    StoreID: 3,
+    StoreID: storeId,
     VendorName: "",
     Address: "",
     VendorTypeID: 0,
@@ -38,8 +39,8 @@ const VendorForm: React.FC<VendorFormProps> = ({ mode }) => {
     BankName: "",
     IFSCcode: "",
     IsProductSeller: 0,
-    CreatedBy: 148,
-    UpdatedBy: 148,
+    CreatedBy: userId,
+    UpdatedBy: userId,
     IsDeleted: 0,
     CreatedDate: "",
   });
@@ -141,9 +142,9 @@ const VendorForm: React.FC<VendorFormProps> = ({ mode }) => {
         BankName: vendorData.BankName,
         IFSCcode: vendorData.IFSCcode,
         IsProductSeller: Number(vendorData.IsProductSeller),
-        CreatedBy: 148,
+        CreatedBy: userId,
         CreatedDate: now,
-        UpdatedBy: 148,
+        UpdatedBy: userId,
         UpdatedDate: now,
         IsDeleted: 0,
       };
@@ -158,9 +159,9 @@ const VendorForm: React.FC<VendorFormProps> = ({ mode }) => {
         EmailID: userData.Email || "vendoruser@gmail.com",
         Password: userData.Password,
         IsDeleted: 0,
-        CreatedBy: 148,
+        CreatedBy: userId,
         CreatedDate: now,
-        UpdatedBy: 148,
+        UpdatedBy: userId,
         UpdatedDate: now,
         VendorInfoID: newVendorId,
         FCMToken: "",
@@ -172,8 +173,8 @@ const VendorForm: React.FC<VendorFormProps> = ({ mode }) => {
       const rolePayload = {
         UserId: newUserId,
         RoleId: "18",
-        CreatedBy: 148,
-        UpdatedBy: 148,
+        CreatedBy: userId,
+        UpdatedBy: userId,
         IsDeleted: 0,
         IsPrimary: 1,
       };
@@ -197,7 +198,7 @@ const VendorForm: React.FC<VendorFormProps> = ({ mode }) => {
         VendorTypeID: Number(vendorData.VendorTypeID),
         BankAccountNumber: Number(vendorData.BankAccountNumber),
         IsProductSeller: Number(vendorData.IsProductSeller),
-        UpdatedBy: 148,
+        UpdatedBy: userId,
         UpdatedDate: now,
       };
       await httpPut("/vendorInfo", vendorPayload);

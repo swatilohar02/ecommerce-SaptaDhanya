@@ -134,7 +134,7 @@ const OrderDetails = () => {
   const fetchOrders = async () => {
     try {
       setLoading(true);
-      const res = await httpGet('/admin/getalltransactions/0');//storeid
+      const res = await httpGet(`/admin/getalltransactions/${storeId}`);//storeid
       const data: Transaction[] = res.data.data;
       const uniqueOrders = uniqueByTransactionId(data);
       const otherOrders = uniqueOrders.filter(o => o.DeliveredCount !== o.TotalCount);
@@ -155,7 +155,7 @@ const OrderDetails = () => {
       if (orderDetails[transactionId]) return;
 
       const res = await httpGet(
-        `/admin/gettransactionsdetailwithassigneusers/${transactionId}/1`//storeid
+        `/admin/gettransactionsdetailwithassigneusers/${transactionId}/${storeId} `//storeid
       );
 
       setOrderDetails(prev => ({

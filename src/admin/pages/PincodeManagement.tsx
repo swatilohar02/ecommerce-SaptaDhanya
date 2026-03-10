@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import Sidebar from "../../partials/Sidebar";
 import Header from "../../partials/Header";
@@ -23,7 +22,11 @@ const PincodeManagement = () => {
   const [editingItem, setEditingItem] = useState<PincodeRecord | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [popupMessage, setPopupMessage] = useState("");
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
 
+const pincodeId = Number(localStorage.getItem("pincodeId") || user?.pincodeId || 0);
+const storeId = Number(localStorage.getItem("storeId") || 0);
+const userId = Number(user?.userId || 0);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
   const [formData, setFormData] = useState({
@@ -70,8 +73,8 @@ const PincodeManagement = () => {
       TownCity: formData.TownCity,
       State: formData.State,
       Description: formData.Description || "NA",
-      CreatedBy: 1,
-      UpdatedBy: 1,
+      CreatedBy: userId,
+      UpdatedBy: userId,
       IsDeleted: 0
     };
 
@@ -84,7 +87,7 @@ const PincodeManagement = () => {
         await httpPost("/pincode", payload);
         showPopup("Pincode created successfully");
       }
-
+      await fetchPincodes(); 
       setIsModalOpen(false);
       setEditingItem(null);
       fetchPincodes();
@@ -98,6 +101,7 @@ const PincodeManagement = () => {
     try {
       await httpDelete(`/pincode/${deleteId}`);
       showPopup("Deleted successfully");
+      await fetchPincodes(); 
       setDeleteId(null);
       fetchPincodes();
     } catch (err: any) {
@@ -154,7 +158,7 @@ const PincodeManagement = () => {
                 <div className="flex items-center gap-3">
                   <input
                     type="text"
-                    placeholder="🔍 Search Pincode/City..."
+                    placeholder="🔍 Search"
                     className="border rounded-lg px-3 py-2 w-full sm:w-60 h-9 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 outline-none focus:ring-2 focus:ring-green-400"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}

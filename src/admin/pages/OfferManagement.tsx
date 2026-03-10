@@ -36,12 +36,17 @@ const OfferDetails = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [currentOffer, setCurrentOffer] = useState<OfferRecord | null>(null);
   const [popupMessage, setPopupMessage] = useState("");
-
+  // const pincode= localStorage.getItem("pincodeId");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
 
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [uploadedImagePath, setUploadedImagePath] = useState<string | null>(null);
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
+
+  const pincodeId = Number(localStorage.getItem("pincodeId") || user?.pincodeId || 0);
+  const storeId = Number(localStorage.getItem("storeId") || 0);
+  const userId = Number(user?.userId || 0);
 
   const [formData, setFormData] = useState<any>({
     ProductOfferName: "",
@@ -50,7 +55,7 @@ const OfferDetails = () => {
     CategoryID: "",
     ProductID: "",
     StoreProductID: 0,
-    StoreID: "",
+    StoreID: storeId,
     Notes: "",
     ShowNotes: 0,
   });
@@ -65,7 +70,7 @@ const OfferDetails = () => {
   const fetchOffers = async () => {
     try {
       setLoading(true);
-      const res = await httpGet(`/products/getProductOffers/5`);
+      const res = await httpGet(`/products/getProductOffers/${pincodeId}`);
       setOffers(res.data?.data || []);
     } catch (err) {
       console.error("Fetch Error:", err);
@@ -117,7 +122,7 @@ const OfferDetails = () => {
       CategoryID: "",
       ProductID: "",
       StoreProductID: 0,
-      StoreID: "",
+      StoreID: storeId,
       Notes: "",
       ShowNotes: 0,
     });
@@ -126,14 +131,24 @@ const OfferDetails = () => {
     setPreviewImage(null);
   };
 
-  const fetchProducts = async (catId: number) => {
-    try {
-      const res = await httpGet(`/products/getProductsByCategory/${catId}/1`);
-      setFilteredProducts(res.data?.data || []);
-    } catch (err) {
-      console.error("Product fetch error:", err);
-    }
-  };
+  // const fetchProducts = async (catId: number) => {
+  //   try {
+  //     const res = await httpGet(`/products/getProductsByCategory/${catId}/1`);
+  //     setFilteredProducts(res.data?.data || []);
+  //   } catch (err) {
+  //     console.error("Product fetch error:", err);
+  //   }
+  // };
+const fetchProducts = async (catId: number) => {
+  try {
+    const res = await httpGet(
+      `/products/getProductsByCategory/${catId}/${pincodeId}/${storeId}`
+    );
+    setFilteredProducts(res.data?.data || []);
+  } catch (err) {
+    console.error("Product fetch error:", err);
+  }
+};
 
   const handleProductChange = (prodId: string) => {
     const id = Number(prodId);
@@ -160,8 +175,8 @@ const OfferDetails = () => {
     const payload = {
       ...formData,
       Images: uploadedImagePath || "",
-      CreatedBy: 148,
-      UpdatedBy: 148,
+      CreatedBy: userId,
+      UpdatedBy: userId,
       IsDeleted: 0,
     };
 

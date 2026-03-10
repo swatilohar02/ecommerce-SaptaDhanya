@@ -35,11 +35,12 @@ interface Store {
 
 const loggedInUser = getLoggedInUser();
 
-const STORE_ID =
-  loggedInUser?.StoreID ??
-  loggedInUser?.storeId ??
-  loggedInUser?.storeID ??
-  0;
+// const STORE_ID =
+//   loggedInUser?.StoreID ??
+//   loggedInUser?.storeId ??
+//   loggedInUser?.storeID ??
+//   0;
+const storeId = localStorage.getItem("storeId");
 
 const toMySQLDateTime = () => {
   const d = new Date();
@@ -60,10 +61,6 @@ const ProductManagement = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
 
-
-
-
-
   const navigate = useNavigate();
 
   const [selectedProducts, setSelectedProducts] = useState<number[]>([]);
@@ -82,21 +79,7 @@ const ProductManagement = () => {
 
   const [deleteImageId, setDeleteImageId] = useState<number | null>(null);
   const [deleteImageProductId, setDeleteImageProductId] = useState<number | null>(null);
-
-  // const [editStoreId, setEditStoreId] = useState<number | null>(null);
-
-
-
-
-
-  // const [step, setStep] = useState<Step>(1);
-
-  // UI-only new fields
-
-
-
-
-
+  const userId = JSON.parse(localStorage.getItem("user") || "{}")?.userId;
   /* ================= POPUP ================= */
   const showPopup = (message: string) => {
     setPopupMessage(message);
@@ -114,14 +97,7 @@ const ProductManagement = () => {
     return Array.isArray(res?.data?.data) ? res.data.data : [];
   };
 
-  // const apiCreateProduct = async (data: any) => {
-  //   const res = await httpPost(`/products`, data);
-  //   return res?.data;
-  // };
 
-  // const apiUpdateProduct = async (data: any) => {
-  //   return await httpPut(`/products`, data);
-  // };
 
   const apiDeleteProduct = async (id: number) => {
     return await httpDelete(`/products/${id}`);
@@ -176,7 +152,7 @@ const ProductManagement = () => {
 
   const fetchProducts = async () => {
     try {
-      const res = await httpGet(`/products/${STORE_ID}`);
+      const res = await httpGet(`/products/${storeId}`);
       const list = Array.isArray(res?.data?.data) ? res.data.data : [];
       setProducts(list);
     } catch (e) {
@@ -221,7 +197,7 @@ const ProductManagement = () => {
         await apiDeleteProduct(deleteProductId);
       }
 
-      // 🔁 Silent background refresh (safety)
+      //Silent background refresh (safety)
       apiGetProducts().then(setProducts);
 
     } catch (err) {
@@ -278,8 +254,8 @@ const ProductManagement = () => {
           ImageUrl: imagePath,
           OriginalFileName: file.name,
           IsVisible: 1,
-          CreatedBy: 1,
-          UpdatedBy: 1,
+          CreatedBy: userId,
+          UpdatedBy: userId,
           IsDeleted: 0,
         });
       }

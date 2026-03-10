@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Sidebar from "../../partials/Sidebar";
@@ -21,6 +20,8 @@ interface Pincode {
   PincodeID: number;
   Pincode: number;
   AreaStreetSectorVillage: string;
+  TownCity?: string;
+  State?: string;
 }
 
 const toMySQLDateTime = () => {
@@ -43,10 +44,22 @@ const StoreForm = ({ mode }: { mode: Mode }) => {
   const [pincodes, setPincodes] = useState<Pincode[]>([]);
   const [pincodeOpen, setPincodeOpen] = useState(false);
   const [roles, setRoles] = useState<{ RoleID: number; RoleName: string }[]>([]);
+  const userId = JSON.parse(localStorage.getItem("user") || "{}")?.userId;
 
   // Map modal state
   const [isMapModalOpen, setIsMapModalOpen] = useState(false);
   const [locationSelected, setLocationSelected] = useState(false);
+
+  // Pincode modal state
+  const [isPincodeModalOpen, setIsPincodeModalOpen] = useState(false);
+  const [newPincode, setNewPincode] = useState({
+    Pincode: "",
+    AreaStreetSectorVillage: "",
+    TownCity: "",
+    State: "",
+    Description: ""
+  });
+  const [addingPincode, setAddingPincode] = useState(false);
 
   // Success popup
   const [popupMessage, setPopupMessage] = useState("");
@@ -134,6 +147,11 @@ const StoreForm = ({ mode }: { mode: Mode }) => {
       );
       if (matchedPincode) {
         updates.PincodeID = matchedPincode.PincodeID;
+      } else {
+        // If pincode not found, show a message
+        setTimeout(() => {
+          alert(`Pincode ${locationData.postal_code} not found in database. You may need to add it first.`);
+        }, 500);
       }
     }
 
@@ -347,27 +365,28 @@ const StoreForm = ({ mode }: { mode: Mode }) => {
     return Object.keys(e).length === 0;
   };
 
-  const validateIncharge = () => {
-    const e: Record<string, string> = {};
+const validateIncharge = () => {
+  const e: Record<string, string> = {};
 
-    if (!/^\d{10}$/.test(inchargeForm.MobileNumber))
-      e.MobileNumber = "Enter valid 10 digit mobile number";
+  if (!/^\d{10}$/.test(inchargeForm.MobileNumber))
+    e.MobileNumber = "Enter valid 10 digit mobile number";
 
-    if (!inchargeForm.FullName)
-      e.FullName = "Full name is required";
+  if (!inchargeForm.FullName)
+    e.FullName = "Full name is required";
 
-    if (
-      inchargeForm.Email &&
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inchargeForm.Email)
-    )
-      e.Email = "Enter valid email address";
+  if (
+    inchargeForm.Email &&
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inchargeForm.Email)
+  )
+    e.Email = "Enter valid email address";
 
-    if (!mobileExists && inchargeForm.Password.length < 6)
-      e.Password = "Minimum 6 characters required";
+  // Password only required for new users
+  if (!existingUser && inchargeForm.Password.length < 6)
+    e.Password = "Minimum 6 characters required";
 
-    setErrors(prev => ({ ...prev, ...e }));
-    return Object.keys(e).length === 0;
-  };
+  setErrors(prev => ({ ...prev, ...e }));
+  return Object.keys(e).length === 0;
+};
 
   const validateField = (name: string, value: any) => {
     let error = "";
@@ -426,36 +445,37 @@ const StoreForm = ({ mode }: { mode: Mode }) => {
     setErrors(prev => ({ ...prev, [name]: error }));
   };
 
-  const validateInchargeField = (name: string, value: any) => {
-    let error = "";
+const validateInchargeField = (name: string, value: any) => {
+  let error = "";
 
-    switch (name) {
-      case "MobileNumber":
-        if (!value) error = "Mobile number is required";
-        else if (!/^\d{10}$/.test(value))
-          error = "Enter valid 10 digit mobile number";
-        break;
+  switch (name) {
+    case "MobileNumber":
+      if (!value) error = "Mobile number is required";
+      else if (!/^\d{10}$/.test(value))
+        error = "Enter valid 10 digit mobile number";
+      break;
 
-      case "FullName":
-        if (!value) error = "Full name is required";
-        break;
+    case "FullName":
+      if (!value) error = "Full name is required";
+      break;
 
-      case "Email":
-        if (value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))
-          error = "Enter valid email address";
-        break;
+    case "Email":
+      if (value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))
+        error = "Enter valid email address";
+      break;
 
-      case "Password":
-        if (!mobileExists && (!value || value.length < 6))
-          error = "Minimum 6 characters required";
-        break;
+    case "Password":
+      // Password is only required for new users (no existing user)
+      if (!existingUser && (!value || value.length < 6))
+        error = "Minimum 6 characters required";
+      break;
 
-      default:
-        break;
-    }
+    default:
+      break;
+  }
 
-    setErrors(prev => ({ ...prev, [name]: error }));
-  };
+  setErrors(prev => ({ ...prev, [name]: error }));
+};
 
   /* ================= ADD/UPDATE STORE ================= */
   const handleAddStore = async () => {
@@ -484,8 +504,8 @@ const StoreForm = ({ mode }: { mode: Mode }) => {
       Latitude: form.Latitude || "",
       Longitude: form.Longitude || "",
       Description: form.Description || "", // Optional field
-      CreatedBy: 1,
-      UpdatedBy: 1,
+      CreatedBy: userId,
+      UpdatedBy: userId,
       IsDeleted: 0,
     };
 
@@ -531,8 +551,8 @@ const StoreForm = ({ mode }: { mode: Mode }) => {
       Latitude: form.Latitude,
       Longitude: form.Longitude,
       Description: form.Description || "",
-      CreatedBy: 1,
-      UpdatedBy: 1,
+      CreatedBy: userId,
+      UpdatedBy: userId,
       IsDeleted: 0,
     };
 
@@ -548,91 +568,212 @@ const StoreForm = ({ mode }: { mode: Mode }) => {
     }
   };
 
-  const checkMobile = async (mobile: string) => {
-    if (mobile.length !== 10) return;
+const checkMobile = async (mobile: string) => {
+  if (mobile.length !== 10) return;
 
-    setCheckingMobile(true);
-    setExistingUser(null);
-    setUserRoleType(null);
-    setShowConvertWarning(false);
+  setCheckingMobile(true);
+  setExistingUser(null);
+  setUserRoleType(null);
+  setShowConvertWarning(false);
 
-    try {
-      const res = await httpGet(`/user/searchUser/${mobile}`);
+  try {
+    const res = await httpGet(`/user/searchUser/${mobile}`);
 
-      if (res?.data?.success === 1 && res.data.data.length > 0) {
-        const user = res.data.data[0];
-        setExistingUser(user);
+    if (res?.data?.success === 1 && res.data.data.length > 0) {
+      const user = res.data.data[0];
+      setExistingUser(user);
 
-        if (user.RoleName === "Customer") {
-          setUserRoleType("CUSTOMER");
-          setShowConvertWarning(true);
-          setMobileExists(false);
-        } else {
-          setUserRoleType("OTHER");
-          setMobileExists(true);
-        }
+      // Check if user is customer (usertypeID === 2)
+      if (user.usertypeID === 2 || user.RoleName === "Customer") {
+        setUserRoleType("CUSTOMER");
+        setShowConvertWarning(true);
+        // Auto-fill name and email from existing user
+        setInchargeForm(prev => ({
+          ...prev,
+          FullName: user.FullName || "",
+          Email: user.EmailID || "",
+        }));
       } else {
-        setMobileExists(false);
+        setUserRoleType("OTHER");
       }
-    } catch {
-      setMobileExists(false);
-    } finally {
-      setCheckingMobile(false);
+    } else {
+      setExistingUser(null);
+      setUserRoleType(null);
+      setShowConvertWarning(false);
     }
-  };
+  } catch (error) {
+    console.error("Error checking mobile:", error);
+    setExistingUser(null);
+  } finally {
+    setCheckingMobile(false);
+  }
+};
 
-  const handleCreateIncharge = async () => {
-    if (!validateIncharge()) return;
+const handleCreateIncharge = async () => {
+  if (!validateIncharge()) return;
 
-    try {
-      const storeInchargeRole = roles.find(r => r.RoleName === "Store Incharge");
-      if (!storeInchargeRole) return;
+  setLoading(true);
+  try {
+    // Get Store Incharge role
+    const storeInchargeRole = roles.find(r => r.RoleName === "Store Incharge");
+    if (!storeInchargeRole) {
+      console.error("Store Incharge role not found");
+      return;
+    }
 
-      let userId: number;
+    // Get Store User type
+    const storeUserType = storeTypes.find(t => t.UserType === "Store User");
+    if (!storeUserType) {
+      console.error("Store User type not found");
+      return;
+    }
 
-      if (existingUser && userRoleType === "CUSTOMER") {
-        userId = existingUser.UserID;
-      } else {
-        const userPayload = {
-          UserTypeID: Number(form.StoreType),
-          StoreID: Number(localStorage.getItem("StoreID")),
-          FullName: inchargeForm.FullName,
-          MobileNumber: Number(inchargeForm.MobileNumber),
-          EmailID: inchargeForm.Email,
-          Password: inchargeForm.Password,
-          IsDeleted: 0,
-          CreatedBy: 1,
-          CreatedDate: toMySQLDateTime(),
-          UpdatedBy: 1,
-          UpdatedDate: toMySQLDateTime(),
-        };
+    const storeID = Number(localStorage.getItem("StoreID"));
+    let userId: number;
 
-        const userRes = await httpPost("/user", userPayload);
-        if (userRes?.data?.success !== 1) return;
-
-        userId = userRes.data.id.UserID;
+    if (existingUser) {
+      // CASE 1: Existing user (Customer) - Update their info
+      const updatePayload = {
+        UserID: existingUser.UserID,
+        UserTypeID: storeUserType.UserTypeID, // Change to Store User type
+        StoreID: storeID,
+        FullName: inchargeForm.FullName,
+        MobileNumber: Number(inchargeForm.MobileNumber),
+        EmailID: inchargeForm.Email,
+        UpdatedBy: userId,
+        UpdatedDate: toMySQLDateTime(),
+      };
+      
+      const updateRes = await httpPut("/user", updatePayload);
+      if (updateRes?.data?.success !== 1) {
+        console.error("Failed to update user");
+        return;
       }
-
-      const rolePayload = {
-        UserId: userId,
-        RoleId: storeInchargeRole.RoleID,
-        CreatedBy: 1,
-        UpdatedBy: 1,
+      
+      userId = existingUser.UserID;
+    } else {
+      // CASE 2: New user - Create them
+      const userPayload = {
+        UserTypeID: storeUserType.UserTypeID,
+        StoreID: storeID,
+        FullName: inchargeForm.FullName,
+        MobileNumber: Number(inchargeForm.MobileNumber),
+        EmailID: inchargeForm.Email,
+        Password: inchargeForm.Password,
         IsDeleted: 0,
-        IsPrimary: 1,
+        CreatedBy: userId,
+        CreatedDate: toMySQLDateTime(),
+        UpdatedBy: userId,
+        UpdatedDate: toMySQLDateTime(),
       };
 
-      const roleRes = await httpPost("/user/createuserrole", rolePayload);
-
-      if (roleRes?.data?.success === 1) {
-        showPopup("Store incharge created successfully");
-        setTimeout(() => navigate("/stores"), 1500);
+      const userRes = await httpPost("/user", userPayload);
+      if (userRes?.data?.success !== 1) {
+        console.error("Failed to create user");
+        return;
       }
 
-    } catch (err) {
-      console.error(err);
+      userId = userRes.data.id?.UserID || userRes.data.data?.UserID;
     }
-  };
+
+    // Assign Store Incharge role
+    const rolePayload = {
+      UserId: userId,
+      RoleId: storeInchargeRole.RoleID,
+      CreatedBy: userId,
+      UpdatedBy: userId,
+      IsDeleted: 0,
+      IsPrimary: 1,
+    };
+
+    const roleRes = await httpPost("/user/createuserrole", rolePayload);
+
+    if (roleRes?.data?.success === 1) {
+      showPopup("Store incharge created successfully");
+      setTimeout(() => navigate("/stores"), 1500);
+    } else {
+      console.error("Failed to assign role");
+    }
+
+  } catch (err) {
+    console.error("Error creating store incharge:", err);
+  } finally {
+    setLoading(false);
+  }
+};
+
+/* ================= PINCODE CREATION ================= */
+const handleCreatePincode = async () => {
+  // Validate pincode fields
+  if (!newPincode.Pincode || !/^\d{6}$/.test(newPincode.Pincode)) {
+    alert("Please enter a valid 6-digit pincode");
+    return;
+  }
+  if (!newPincode.AreaStreetSectorVillage) {
+    alert("Please enter Area/Street/Sector/Village");
+    return;
+  }
+  if (!newPincode.TownCity) {
+    alert("Please enter Town/City");
+    return;
+  }
+  if (!newPincode.State) {
+    alert("Please enter State");
+    return;
+  }
+
+  setAddingPincode(true);
+  try {
+    const payload = {
+      Pincode: Number(newPincode.Pincode),
+      AreaStreetSectorVillage: newPincode.AreaStreetSectorVillage,
+      TownCity: newPincode.TownCity,
+      State: newPincode.State,
+      Description: newPincode.Description || "",
+      CreatedBy: userId,
+      UpdatedBy: userId,
+      IsDeleted: 0
+    };
+
+    const res = await httpPost("/pincode", payload);
+
+    if (res?.data?.success === 1) {
+      // Refresh pincodes list
+      const pincodesRes = await httpGet("/pincode/admin");
+      setPincodes(pincodesRes?.data?.data || []);
+      
+      // Set the newly created pincode as selected
+      const newPincodeId = res.data.data.PincodeID;
+      setForm(prev => ({ 
+        ...prev, 
+        PincodeID: newPincodeId,
+        AreaStreetSectorVillage: newPincode.AreaStreetSectorVillage,
+        TownCity: newPincode.TownCity,
+        State: newPincode.State,
+        Description: newPincode.Description
+      }));
+      
+      // Close modal and reset form
+      setIsPincodeModalOpen(false);
+      setNewPincode({
+        Pincode: "",
+        AreaStreetSectorVillage: "",
+        TownCity: "",
+        State: "",
+        Description: ""
+      });
+      
+      showPopup("Pincode added successfully");
+    } else {
+      alert("Failed to add pincode");
+    }
+  } catch (error) {
+    console.error("Error creating pincode:", error);
+    alert("Error creating pincode");
+  } finally {
+    setAddingPincode(false);
+  }
+};
 
   /* ================= UI ================= */
   return (
@@ -1020,6 +1161,7 @@ const StoreForm = ({ mode }: { mode: Mode }) => {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mt-4 sm:mt-6">
+                {/* Pincode Dropdown with Add New Option */}
                 <div className="space-y-1 sm:space-y-2 relative">
                   <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
                     Pincode <span className="text-red-500">*</span>
@@ -1044,19 +1186,58 @@ const StoreForm = ({ mode }: { mode: Mode }) => {
 
                   {pincodeOpen && (
                     <div className="absolute z-50 mt-1 w-full bg-white border-2 border-gray-200 rounded-lg sm:rounded-xl shadow-xl max-h-48 sm:max-h-60 overflow-y-auto">
+                      {/* Add New Pincode Option */}
+                      {!isEdit && (
+                        <>
+                          <div
+                            onClick={() => {
+                              setPincodeOpen(false);
+                              setIsPincodeModalOpen(true);
+                            }}
+                            className="px-3 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm hover:bg-gradient-to-r hover:from-blue-50 hover:to-blue-100 cursor-pointer border-b border-gray-200 bg-blue-50 text-blue-600 font-medium flex items-center gap-2"
+                          >
+                            <span className="text-base">➕</span>
+                            Add New Pincode
+                          </div>
+                          {pincodes.length > 0 && (
+                            <div className="border-b border-gray-200 my-1"></div>
+                          )}
+                        </>
+                      )}
+                      
+                      {/* Existing Pincodes */}
                       {pincodes.map(p => (
                         <div
                           key={p.PincodeID}
                           onClick={() => {
-                            setForm(prev => ({ ...prev, PincodeID: p.PincodeID }));
+                            setForm(prev => ({ 
+                              ...prev, 
+                              PincodeID: p.PincodeID,
+                              AreaStreetSectorVillage: p.AreaStreetSectorVillage,
+                              TownCity: p.TownCity || prev.TownCity,
+                              State: p.State || prev.State
+                            }));
                             validateField("PincodeID", p.PincodeID);
                             setPincodeOpen(false);
                           }}
                           className="px-3 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm hover:bg-gradient-to-r hover:from-green-50 hover:to-blue-50 cursor-pointer border-b border-gray-100 last:border-0 transition-all duration-150"
                         >
                           <span className="font-semibold">{p.Pincode}</span> - {p.AreaStreetSectorVillage}
+                          {p.TownCity && <span className="text-gray-500 text-xs ml-1">({p.TownCity})</span>}
                         </div>
                       ))}
+                      
+                      {pincodes.length === 0 && !isEdit && (
+                        <div 
+                          onClick={() => {
+                            setPincodeOpen(false);
+                            setIsPincodeModalOpen(true);
+                          }}
+                          className="px-3 sm:px-4 py-3 text-xs sm:text-sm text-blue-600 font-medium text-center cursor-pointer hover:bg-blue-50"
+                        >
+                          No pincodes found. Click to add one.
+                        </div>
+                      )}
                     </div>
                   )}
                   {errors.PincodeID && (
@@ -1238,10 +1419,10 @@ const StoreForm = ({ mode }: { mode: Mode }) => {
                       placeholder="Enter 10 digit mobile number"
                       value={inchargeForm.MobileNumber}
                       onChange={e => {
-                        const value = e.target.value;
+                        const value = e.target.value.replace(/\D/g, '').slice(0, 10);
                         setInchargeForm(prev => ({ ...prev, MobileNumber: value }));
                         validateInchargeField("MobileNumber", value);
-                        checkMobile(value);
+                        if (value.length === 10) checkMobile(value);
                       }}
                     />
                     {errors.MobileNumber && (
@@ -1255,10 +1436,10 @@ const StoreForm = ({ mode }: { mode: Mode }) => {
                   </div>
 
                   {showConvertWarning && (
-                    <div className="bg-orange-50 border border-orange-200 rounded-lg sm:rounded-xl p-2 sm:p-3">
-                      <p className="text-xs text-orange-700 flex items-center gap-2">
-                        <span className="text-base sm:text-lg">⚠️</span>
-                        User exists as <strong>Customer</strong>. They will be converted to <strong>Store Incharge</strong>.
+                    <div className="bg-green-50 border border-green-200 rounded-lg sm:rounded-xl p-2 sm:p-3">
+                      <p className="text-xs text-green-700 flex items-center gap-2">
+                        <span className="text-base sm:text-lg">ℹ️</span>
+                        Existing customer found. You can convert to store incharge.
                       </p>
                     </div>
                   )}
@@ -1316,28 +1497,30 @@ const StoreForm = ({ mode }: { mode: Mode }) => {
                     )}
                   </div>
 
-                  <div>
-                    <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
-                      Password <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="password"
-                      className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none"
-                      placeholder="Enter password"
-                      disabled={userRoleType === "OTHER"}
-                      value={inchargeForm.Password}
-                      onChange={e => {
-                        const value = e.target.value;
-                        setInchargeForm(prev => ({ ...prev, Password: value }));
-                        validateInchargeField("Password", value);
-                      }}
-                    />
-                    {errors.Password && (
-                      <p className="text-xs text-red-500 flex items-center gap-1 mt-1">
-                        <span>⚠️</span> {errors.Password}
-                      </p>
-                    )}
-                  </div>
+                  {!existingUser && (
+                    <div>
+                      <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                        Password <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="password"
+                        className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none"
+                        placeholder="Enter password"
+                        disabled={userRoleType === "OTHER"}
+                        value={inchargeForm.Password}
+                        onChange={e => {
+                          const value = e.target.value;
+                          setInchargeForm(prev => ({ ...prev, Password: value }));
+                          validateInchargeField("Password", value);
+                        }}
+                      />
+                      {errors.Password && (
+                        <p className="text-xs text-red-500 flex items-center gap-1 mt-1">
+                          <span>⚠️</span> {errors.Password}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <button
@@ -1345,20 +1528,152 @@ const StoreForm = ({ mode }: { mode: Mode }) => {
                     userRoleType === "OTHER" ||
                     !!errors.MobileNumber ||
                     !!errors.FullName ||
-                    !!errors.Password
+                    (!existingUser && !!errors.Password)
                   }
                   onClick={handleCreateIncharge}
                   className={`w-full mt-5 sm:mt-6 py-2 sm:py-3 rounded-lg sm:rounded-xl text-white font-semibold text-sm sm:text-base transition-all duration-200
                     ${userRoleType === "OTHER" ||
                       errors.MobileNumber ||
                       errors.FullName ||
-                      errors.Password
+                      (!existingUser && errors.Password)
                       ? "bg-gray-300 cursor-not-allowed"
                       : "bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 hover:shadow-lg transform hover:-translate-y-0.5"
                     }`}
                 >
-                  Create Incharge
+                  {existingUser ? "Convert to Incharge" : "Create Incharge"}
                 </button>
+              </div>
+            </div>
+          )}
+
+          {/* Pincode Creation Modal */}
+          {isPincodeModalOpen && (
+            <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[1000] p-4">
+              <div className="relative bg-white rounded-xl sm:rounded-2xl w-full max-w-[500px] p-5 sm:p-8 shadow-2xl transform transition-all">
+                <button
+                  onClick={() => {
+                    setIsPincodeModalOpen(false);
+                    setNewPincode({
+                      Pincode: "",
+                      AreaStreetSectorVillage: "",
+                      TownCity: "",
+                      State: "",
+                      Description: ""
+                    });
+                  }}
+                  className="absolute top-3 sm:top-4 right-3 sm:right-4 text-gray-500 hover:text-gray-700 text-xl sm:text-2xl font-bold"
+                  aria-label="Close"
+                >
+                  ×
+                </button>
+
+                <div className="text-center mb-4 sm:mb-6">
+                  <div className="text-4xl sm:text-5xl mb-3 sm:mb-4">📍</div>
+                  <h2 className="text-xl sm:text-2xl font-bold text-gray-800">Add New Pincode</h2>
+                  <p className="text-xs sm:text-sm text-gray-500 mt-1">Enter pincode details</p>
+                </div>
+
+                <div className="space-y-3 sm:space-y-4">
+                  {/* Pincode */}
+                  <div>
+                    <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                      Pincode <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={6}
+                      className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none"
+                      placeholder="Enter 6-digit pincode"
+                      value={newPincode.Pincode}
+                      onChange={e => {
+                        const value = e.target.value.replace(/\D/g, '').slice(0, 6);
+                        setNewPincode(prev => ({ ...prev, Pincode: value }));
+                      }}
+                    />
+                  </div>
+
+                  {/* Area/Street/Sector/Village */}
+                  <div>
+                    <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                      Area/Street/Sector/Village <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none"
+                      placeholder="Enter area/street/sector/village"
+                      value={newPincode.AreaStreetSectorVillage}
+                      onChange={e => setNewPincode(prev => ({ ...prev, AreaStreetSectorVillage: e.target.value }))}
+                    />
+                  </div>
+
+                  {/* Town/City */}
+                  <div>
+                    <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                      Town/City <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none"
+                      placeholder="Enter town/city"
+                      value={newPincode.TownCity}
+                      onChange={e => setNewPincode(prev => ({ ...prev, TownCity: e.target.value }))}
+                    />
+                  </div>
+
+                  {/* State */}
+                  <div>
+                    <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                      State <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      className="border-2 border-gray-200 h-10 sm:h-12 rounded-lg sm:rounded-xl px-3 sm:px-4 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none"
+                      placeholder="Enter state"
+                      value={newPincode.State}
+                      onChange={e => setNewPincode(prev => ({ ...prev, State: e.target.value }))}
+                    />
+                  </div>
+
+                  {/* Description */}
+                  <div>
+                    <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
+                      Description
+                    </label>
+                    <textarea
+                      className="border-2 border-gray-200 h-20 rounded-lg sm:rounded-xl px-3 sm:px-4 py-2 w-full text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 outline-none resize-none"
+                      placeholder="Enter description (optional)"
+                      value={newPincode.Description}
+                      onChange={e => setNewPincode(prev => ({ ...prev, Description: e.target.value }))}
+                    />
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex gap-3 mt-5 sm:mt-6">
+                  <button
+                    onClick={() => {
+                      setIsPincodeModalOpen(false);
+                      setNewPincode({
+                        Pincode: "",
+                        AreaStreetSectorVillage: "",
+                        TownCity: "",
+                        State: "",
+                        Description: ""
+                      });
+                    }}
+                    className="flex-1 py-2 sm:py-3 rounded-lg sm:rounded-xl text-sm sm:text-base font-semibold border-2 border-gray-200 text-gray-700 hover:bg-gray-50 transition-all duration-200"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    disabled={addingPincode}
+                    onClick={handleCreatePincode}
+                    className={`flex-1 py-2 sm:py-3 rounded-lg sm:rounded-xl text-white font-semibold text-sm sm:text-base transition-all duration-200
+                      ${addingPincode
+                        ? "bg-gray-300 cursor-not-allowed"
+                        : "bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 hover:shadow-lg transform hover:-translate-y-0.5"
+                      }`}
+                  >
+                    {addingPincode ? "Adding..." : "Add Pincode"}
+                  </button>
+                </div>
               </div>
             </div>
           )}

@@ -25,6 +25,7 @@ const PurchaseOrderForm: React.FC = () => {
   const [cgstPercent, setCgstPercent] = useState(0);
   const [sgstPercent, setSgstPercent] = useState(0);
   const [totalAmount, setTotalAmount] = useState(0);
+  const userId = JSON.parse(localStorage.getItem("user") || "{}")?.userId;
 
   useEffect(() => {
     if (location.state?.product) {
@@ -80,8 +81,8 @@ const PurchaseOrderForm: React.FC = () => {
         Cgst: cgstPercent,
         Sgst: sgstPercent,
         Description: description,
-        CreatedBy: 1,
-        UpdatedBy: 1,
+        CreatedBy: userId,
+        UpdatedBy: userId,
         IsDeleted: 0,
 
       };

@@ -8,7 +8,7 @@ import { httpGet } from "../../services/http.service";
 const AddProduct = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const navigate = useNavigate();
-  const { storeId } = useParams();
+  // const { storeId } = useParams();
   const location = useLocation();
 
   // States
@@ -41,13 +41,14 @@ const AddProduct = () => {
   const editProduct = location.state?.editProduct;
   const isEditMode = !!editProduct;
 
+  const storeId = localStorage.getItem("storeId");
   /* ---------------- PAGE LOAD APIS ---------------- */
   useEffect(() => {
     const loadData = async () => {
       try {
         const [brandRes, productRes, categoryRes] = await Promise.all([
           httpGet("/brand"),
-          httpGet(`/products/0`),
+          httpGet(`/products/${storeId}`), 
           httpGet("/categories"),
         ]);
 

@@ -20,16 +20,6 @@ export interface Transaction {
   TotalCount: number;
   IsPaymentCompleted: number;
 }
-// interface OrderProduct {
-//   TransactionDetailsID: number;
-//   ProductName: string;
-//   SubProduct: number;
-//   unit: string;
-//   Rate: number;
-//   OrderStatusID: number;
-//   OrderStatusName?: string; 
-//   assigneeName?: string;
-// }
 
 interface OrderProduct {
   TransactionDetailsID: number;
@@ -93,6 +83,8 @@ const Delivered = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [detailsOrder, setDetailsOrder] = useState<Transaction | null>(null);
+  const userId = JSON.parse(localStorage.getItem("user") || "{}")?.userId;
+  const storeId = localStorage.getItem("storeId");
   /* ================= HELPERS ================= */
 
   const uniqueByTransactionId = (data: Transaction[]) => {
@@ -111,7 +103,7 @@ const Delivered = () => {
     try {
       setLoading(true);
 
-      const res = await httpGet("/admin/getalltransactions/0");
+      const res = await httpGet(`/admin/getalltransactions/${storeId}`);
       const data: Transaction[] = res.data.data;
 
       const uniqueOrders = uniqueByTransactionId(data);
@@ -143,7 +135,7 @@ const Delivered = () => {
       if (orderDetails[transactionId]) return;
 
       const res = await httpGet(
-        `/admin/gettransactionsdetailwithassigneusers/${transactionId}/1`
+        `/admin/gettransactionsdetailwithassigneusers/${transactionId}/${storeId}`//
       );
 
       setOrderDetails(prev => ({
@@ -155,28 +147,7 @@ const Delivered = () => {
     }
   };
 
-  // const openDetailsPopup = async (order: Transaction) => {
-  //   try {
-  //     setLoading(true);
-
-  //     const res = await httpGet(
-  //       `/admin/gettransactionsdetailwithassigneusers/${order.TransactionID}/${order.StoreID}`
-  //     );
-
-  //     setOrderDetails(prev => ({
-  //       ...prev,
-  //       [order.TransactionID]: res.data.data,
-  //     }));
-
-  //     setDetailsOrder(order);
-  //     setShowDetailsModal(true);
-
-  //   } catch (err) {
-  //     console.error("Failed to fetch popup details", err);
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // };
+  
 
   const openDetailsPopup = async (order: Transaction) => {
     try {
@@ -231,7 +202,7 @@ const Delivered = () => {
         amount: cashReceived || selectedOrder.GrossTotal,
         paymentStatus: "Complete",
         paymentReceived: cashReceived || selectedOrder.GrossTotal,
-        createdBy: 1, // logged-in admin ID
+        createdBy: userId,
         isDeleted: 0
       };
 

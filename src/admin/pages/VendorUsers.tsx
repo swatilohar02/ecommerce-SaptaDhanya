@@ -18,6 +18,7 @@ const VendorUsers = () => {
   const [editMode, setEditMode] = useState(false);
   const [selectedUserTypeId, setSelectedUserTypeId] = useState<number | null>(null);
   const [selectedUserFullData, setSelectedUserFullData] = useState<any>(null);
+  const userId = JSON.parse(localStorage.getItem("user") || "{}")?.userId;
 
   const [formData, setFormData] = useState({
     FullName: "",
@@ -123,9 +124,10 @@ const VendorUsers = () => {
           Password: "",
           StoreID: Number(currentStoreId),
           IsDeleted: 0,
-          CreatedBy: selectedUserFullData?.CreatedBy || 148,
+          CreatedBy: selectedUserFullData?.CreatedBy || userId,
           CreatedDate: selectedUserFullData?.CreatedDate || mysqlFormattedDate,
-          UpdatedBy: 148,
+          UpdatedBy: userId,
+          
           UpdatedDate: mysqlFormattedDate
         };
         await httpPut(`/user`, putPayload);
@@ -139,9 +141,9 @@ const VendorUsers = () => {
           EmailID: formData.EmailID,
           Password: formData.Password,
           IsDeleted: 0,
-          CreatedBy: 148,
+          CreatedBy: userId,
           CreatedDate: mysqlFormattedDate,
-          UpdatedBy: 148,
+          UpdatedBy: userId,
           UpdatedDate: mysqlFormattedDate,
           VendorInfoID: Number(vendorId),
           FCMToken: "",
@@ -156,8 +158,8 @@ const VendorUsers = () => {
         await httpPost("/user/createuserrole", {
           UserId: Number(userIdToAssignRole),
           RoleId: formData.RoleID.toString(),
-          CreatedBy: 148,
-          UpdatedBy: 148,
+          CreatedBy: userId,
+          UpdatedBy: userId,
           IsDeleted: 0,
           IsPrimary: 1
         });
