@@ -667,7 +667,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                               </li>
                             )}
 
-                            {hasPermission("Add Transactions", "View") && (
+                           {/* {hasPermission("Add Transactions", "View") && ( */}
                               <li className="mb-1 last:mb-0">
                                 <NavLink
                                   end
@@ -681,7 +681,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                                   </span>
                                 </NavLink>
                               </li>
-                            )}
+                          {/*  )}*/}
 
                           </ul>
                         </div>
