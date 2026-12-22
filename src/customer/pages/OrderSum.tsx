@@ -98,6 +98,8 @@ const OrderSum: React.FC = () => {
   const [pincodes, setPincodes] = useState<Pincode[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [showSuccess, setShowSuccess] = useState<boolean>(false);
+  const [showCancelToast, setShowCancelToast] = useState<boolean>(false);
+  const [cancelMessage, setCancelMessage] = useState<string>("");
 
   // Distance & Delivery Charge States
   const [storeLatitude, setStoreLatitude] = useState<number | null>(null);
@@ -108,6 +110,10 @@ const OrderSum: React.FC = () => {
   const [isDistanceLoading, setIsDistanceLoading] = useState<boolean>(false);
   const [deliveryCharge, setDeliveryCharge] = useState<number>(0);
   const [distanceRateList, setDistanceRateList] = useState<DistanceRateSlab[]>([]);
+
+  // Payment tracking states
+  const [paymentReceiptID, setPaymentReceiptID] = useState<number | null>(null);
+  const [currentTransactionID, setCurrentTransactionID] = useState<number | null>(null);
 
   // Get First Product Store ID
   const getFirstProductStoreId = (): number => {
@@ -369,18 +375,79 @@ const OrderSum: React.FC = () => {
     console.log("Current State - Delivery Charge:", deliveryCharge);
   }, [storeLatitude, storeLongitude, userLatitude, userLongitude, distanceData, deliveryCharge]);
 
+  // Create transaction only (for online payments)
+  const createTransactionOnly = async (): Promise<number> => {
+    const now = getCurrentDateTime();
+
+    const payload = {
+      TransactionID: 0,
+      UserID: user?.userId,
+      StoreID: cartItems[0]?.StoreID,
+      UserAddressID: state?.userAddressId,
+      GrossTotal: totalMrp,
+      TotalDiscounts: totalDiscount,
+      Total: calculateSubtotal(),
+      DeliveryCharge: deliveryCharges,
+      Cgst: 0,
+      Sgst: 0,
+      PaymentMode: state?.paymentMode,
+      DeviceID: getDeviceId(),
+      TransactionBy: "Customer",
+      TransactionDate: now,
+      CreatedBy: user?.userId,
+      CreatedDate: now,
+      UpdatedBy: user?.userId,
+      UpdatedDate: now,
+      TransactionDetails: cartItems.map((i) => ({
+        TransactionID: 0,
+        StoreID: i.StoreID,
+        StoreProductID: i.StoreProductID,
+        Quantity: i.Quantity || 1,
+        Rate: i.Rate,
+        Amount: i.CalculatedAmount || i.Amount,
+        Discounts: i.Discounts || 0,
+        Descriptions: i.GrindDescription || "",
+        GrindDescription: i.CustomGrindDesc || "",
+        GrindTypeID: i.GrindTypeID || null,
+        CreatedBy: user?.userId,
+        CreatedDate: now,
+        UpdatedBy: user?.userId,
+        UpdatedDate: now,
+      })),
+    };
+
+    const transactionRes = await httpPost("/transactions", payload);
+    const transactionData = transactionRes.data || transactionRes;
+    const transactionID = transactionData?.data?.TransactionID || 0;
+
+    if (!transactionID) {
+      throw new Error("Transaction creation failed");
+    }
+
+    return transactionID;
+  };
+
   // Confirm Order
-  const confirmOrder = async (): Promise<void> => {
-    try {
-      setLoading(true);
+const confirmOrder = async (): Promise<void> => {
+  try {
+    setLoading(true);
+    setShowCancelToast(false);
+
+    if (!user?.userId) {
+      alert("User not logged in");
+      setLoading(false);
+      return;
+    }
+
+    const isCOD: boolean =
+      state?.paymentModeName?.toLowerCase().includes("cod") ||
+      state?.paymentMode === 1 ||
+      state?.paymentModeName === "COD" ||
+      state?.paymentModeName === "Cash on Delivery";
+
+    if (isCOD) {
+      // COD flow - create transaction directly
       const now = getCurrentDateTime();
-
-      if (!user?.userId) {
-        alert("User not logged in");
-        setLoading(false);
-        return;
-      }
-
       const payload = {
         TransactionID: 0,
         UserID: user.userId,
@@ -418,101 +485,164 @@ const OrderSum: React.FC = () => {
         })),
       };
 
-      const isCOD: boolean =
-        state?.paymentModeName?.toLowerCase().includes("cod") ||
-        state?.paymentMode === 1 ||
-        state?.paymentModeName === "COD" ||
-        state?.paymentModeName === "Cash on Delivery";
+      await httpPost("/transactions", payload);
+      setShowSuccess(true);
+      setLoading(false);
+      return;
+    }
 
-      if (isCOD) {
-        await httpPost("/transactions", payload);
-        setShowSuccess(true);
-        setLoading(false);
-        return;
-      }
+    // Online payment flow - create transaction first
+    const transactionID = await createTransactionOnly();
+    setCurrentTransactionID(transactionID);
 
-      // Online payment flow
-      const transactionRes = await httpPost("/transactions", payload);
-      const transactionData = transactionRes.data || transactionRes;
-      const transactionID = transactionData?.data?.TransactionID || 0;
+    // Create Razorpay order
+    const orderRes = await httpPost("/transactions/razorpayorder", {
+      amount: calculateSubtotal(),
+      transactionID: transactionID,
+      userID: user.userId,
+      userAddressID: state?.userAddressId,
+    });
 
-      if (!transactionID) {
-        alert("Transaction creation failed.");
-        setLoading(false);
-        return;
-      }
+    const orderData = orderRes.data?.data || orderRes.data || orderRes;
+    const razorpayOrder = orderData?.order || orderData;
+    const paymentReceiptID = orderData?.paymentReceiptID || 0;
+    
+    setPaymentReceiptID(paymentReceiptID);
 
-      const orderRes = await httpPost("/transactions/razorpayorder", {
-        amount: calculateSubtotal(),
-        transactionID: transactionID,
-        userID: user.userId,
-        userAddressID: state?.userAddressId,
-      });
+    const options = {
+      key: import.meta.env.VITE_RAZORPAY_KEY_ID,
+      amount: razorpayOrder.amount,
+      currency: razorpayOrder.currency,
+      name: "Saptadhanya",
+      description: "Order Payment",
+      order_id: razorpayOrder.id,
 
-      const orderData = orderRes.data?.data || orderRes.data || orderRes;
-      const razorpayOrder = orderData?.order || orderData;
-      const paymentReceiptID = orderData?.paymentReceiptID || 0;
+      handler: async function (response: any) {
+        try {
+          // Build payload conditionally - matching Flutter's pattern
+          const verifyPayload: any = {
+            paymentReceiptID: paymentReceiptID,
+            amount: calculateSubtotal(),
+          };
 
-      const options = {
-        key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-        amount: razorpayOrder.amount,
-        currency: razorpayOrder.currency,
-        name: "Saptadhanya",
-        description: "Order Payment",
-        order_id: razorpayOrder.id,
+          // Add Razorpay fields only if available (they will be available in success case)
+          if (response.razorpay_order_id) {
+            verifyPayload.razorpay_order_id = response.razorpay_order_id;
+          }
 
-        handler: async function (response: any) {
+          if (response.razorpay_payment_id) {
+            verifyPayload.razorpay_payment_id = response.razorpay_payment_id;
+          }
+
+          if (response.razorpay_signature) {
+            verifyPayload.razorpay_signature = response.razorpay_signature;
+          }
+
+          // Add paymentStatus LAST
+          verifyPayload.paymentStatus = "Success";
+
+          const verifyRes = await httpPost("/transactions/verifypayment", verifyPayload);
+
+          if (verifyRes.data?.success === 1) {
+            setShowSuccess(true);
+          } else {
+            alert("Payment verification failed.");
+          }
+        } catch (err) {
+          alert("Payment verification failed.");
+        } finally {
+          setLoading(false);
+        }
+      },
+
+      prefill: {
+        name: user?.FullName || user?.name || "Customer",
+        email: user?.Email || user?.email || "",
+        contact: user?.MobileNumber || user?.mobile || "",
+      },
+
+      theme: { color: "#F37254" },
+
+      // Handle modal close (user cancels payment)
+      modal: {
+        ondismiss: async function() {
           try {
-            const verifyRes = await httpPost("/transactions/verifypayment", {
+            // Build payload conditionally for cancellation - exactly matching Flutter pattern
+            const cancelPayload: any = {
               paymentReceiptID: paymentReceiptID,
               amount: calculateSubtotal(),
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-              paymentStatus: "Success",
-            });
+            };
 
-            if (verifyRes.data?.success === 1) {
-              setShowSuccess(true);
-            } else {
-              alert("Payment verification failed.");
-            }
+            // For cancellation, we DON'T add razorpay_order_id, razorpay_payment_id, razorpay_signature
+            // Only add paymentStatus at the end
+            cancelPayload.paymentStatus = "Cancel"; // Matching your Flutter code
+
+            console.log("Sending cancellation payload:", cancelPayload);
+
+            await httpPost("/transactions/verifypayment", cancelPayload);
+            
+            // Show cancellation message
+            setCancelMessage("Payment cancelled. Your order has not been processed.");
+            setShowCancelToast(true);
+            
+            // Auto-hide toast after 5 seconds
+            setTimeout(() => {
+              setShowCancelToast(false);
+            }, 15000);
+            
           } catch (err) {
-            alert("Payment verification failed.");
+            console.error("Error updating cancelled payment:", err);
           } finally {
             setLoading(false);
           }
-        },
+        }
+      }
+    };
 
-        prefill: {
-          name: user?.FullName || user?.name || "Customer",
-          email: user?.Email || user?.email || "",
-          contact: user?.MobileNumber || user?.mobile || "",
-        },
+    const rzp = new (window as any).Razorpay(options);
 
-        theme: { color: "#F37254" },
-      };
-
-      const rzp = new (window as any).Razorpay(options);
-
-      rzp.on("payment.failed", async function (response: any) {
-        await httpPost("/transactions/verifypayment", {
+    // Handle payment failure
+    rzp.on("payment.failed", async function (response: any) {
+      try {
+        // Build payload conditionally for failure - matching Flutter pattern
+        const failedPayload: any = {
           paymentReceiptID: paymentReceiptID,
           amount: calculateSubtotal(),
-          paymentStatus: "Failed",
-        });
+        };
+
+        // For failure, we might have some Razorpay data
+        if (response.error?.metadata?.order_id) {
+          failedPayload.razorpay_order_id = response.error.metadata.order_id;
+        }
+
+        if (response.error?.metadata?.payment_id) {
+          failedPayload.razorpay_payment_id = response.error.metadata.payment_id;
+        }
+
+        // Add paymentStatus LAST
+        failedPayload.paymentStatus = "Failed";
+        
+        // Optional: add error details
+        failedPayload.errorMessage = response.error?.description;
+
+        await httpPost("/transactions/verifypayment", failedPayload);
+        
         alert("Payment Failed. Please try again.");
+      } catch (err) {
+        console.error("Error updating failed payment:", err);
+      } finally {
         setLoading(false);
-      });
+      }
+    });
 
-      rzp.open();
+    rzp.open();
 
-    } catch (err) {
-      console.error("❌ ORDER FAILED:", err);
-      alert("Order failed. Please try again.");
-      setLoading(false);
-    }
-  };
+  } catch (err) {
+    console.error("❌ ORDER FAILED:", err);
+    alert("Order failed. Please try again.");
+    setLoading(false);
+  }
+};
 
   return (
     <div className="ordersum-container">
@@ -691,6 +821,27 @@ const OrderSum: React.FC = () => {
            `Confirm Order • ₹${calculateSubtotal().toFixed(2)}`}
         </button>
       </div>
+
+      {/* Cancel Toast Notification */}
+      {showCancelToast && (
+        <div className="cancel-toast">
+          <div className="toast-content">
+            <span className="toast-icon">⚠️</span>
+            <div className="toast-message">
+              <strong>Payment Cancelled</strong>
+              <p>{cancelMessage}</p>
+            </div>
+            <div className="toast-actions">
+              <button onClick={() => navigate(-1)} className="toast-btn toast-btn-primary">
+                Back to Cart
+              </button>
+              <button onClick={() => setShowCancelToast(false)} className="toast-btn toast-btn-secondary">
+                Dismiss
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showSuccess && (
         <div className="order-success-popup">

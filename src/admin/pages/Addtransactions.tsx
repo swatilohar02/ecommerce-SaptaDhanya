@@ -293,8 +293,9 @@ const AddTransaction = () => {
               before:bg-white/90 dark:before:bg-gray-900/90
               before:-z-10">
 
-              <div className="flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 px-6 py-4">
-                <h1 className="text-xl md:text-2xl text-white font-bold">
+              <div className="sticky top-0 z-40 flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 px-6 py-4">
+
+              <h1 className="text-xl md:text-2xl text-white font-bold">
                   Add Transaction</h1>
               </div>
             </div>
@@ -306,17 +307,17 @@ const AddTransaction = () => {
               <div className="lg:col-span-2 space-y-6">
 
                 {/* CUSTOMER DETAILS */}
-                <div className="bg-white rounded-xl shadow p-4 mt-4">
+                <div className="bg-white rounded-xl shadow p-4 mt-4  dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
                   <h2 className="font-bold text-lg mb-3 flex items-center gap-2">
                     <FaUser className="text-green-600" />
                     Customer Details
                   </h2>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 ">
                     <input
                       type="date"
                       value={transactionDate.slice(0, 10)}
-                      className="border rounded px-3 py-2"
+                      className="border rounded px-3 py-2  dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
                       onChange={(e) => {
                         const selected = new Date(e.target.value);
                         const formatted = selected.toISOString().slice(0, 19).replace("T", " ");
@@ -333,7 +334,7 @@ const AddTransaction = () => {
                       <input
                         type="text"
                         placeholder="🔍Search Name or Mobile"
-                        className="border rounded px-3 py-2 w-full"
+                        className="border rounded px-3 py-2 w-full  dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
                         value={customerSearch}
                         onChange={e => setCustomerSearch(e.target.value)}
                       />
@@ -365,7 +366,7 @@ const AddTransaction = () => {
                 </div>
 
                 {/* PRODUCTS */}
-                <div className="bg-white rounded-xl shadow p-4">
+                <div className="bg-white rounded-xl shadow p-4  dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
                   <div className="flex justify-between items-center mb-4">
                     <h2 className="font-bold text-lg flex items-center gap-2">
                       <FaBoxOpen className="text-green-600" />
@@ -393,7 +394,7 @@ const AddTransaction = () => {
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="table-auto w-full text-sm">
-                        <thead className="bg-gray-200 text-gray-700 uppercase text-xs">
+                        <thead className="bg-gray-200 text-gray-700 uppercase text-xs  dark:bg-gray-500 dark:border-gray-600 dark:text-gray-100">
                           <tr>
                             <th className="p-2 text-left">#</th>
                             <th className="p-2 text-left">Product Name</th>
@@ -407,7 +408,7 @@ const AddTransaction = () => {
 
                         <tbody className="divide-y">
                           {products.map((p, index) => (
-                            <tr key={index} className="hover:bg-gray-50">
+                            <tr key={index} >
 
                               <td className="p-2 text-center">
                                 {index + 1}
@@ -463,7 +464,7 @@ const AddTransaction = () => {
               </div>
 
               {/* RIGHT SIDE SUMMARY */}
-              <div className="bg-white rounded-xl shadow p-4 h-fit sticky top-24 mt-4">
+              <div className="bg-white rounded-xl shadow p-4 h-fit sticky top-24 mt-4  dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
                 <h2 className="font-bold text-lg mb-2 flex items-center gap-2">
                   <FaClipboardList className="text-green-600" />
                   Summary

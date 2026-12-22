@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import { httpGet } from "../../services/http.service";
 import { useNavigate } from "react-router-dom";
 import {
   PieChart,
@@ -58,47 +58,37 @@ const Dashboard: React.FC = () => {
   }, []);
 
   const fetchDashboardCounts = async (): Promise<void> => {
-    try {
-      const token = localStorage.getItem("token");
+  try {
+    const res = await httpGet("/admin/getdashboardcount");
 
-      const res = await axios.get(
-        "http://56.152.66.148.host.secureserver.net:7000/api/admin/getdashboardcount",
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+    const rows: any[] = Array.isArray(res.data)
+      ? res.data
+      : Array.isArray(res.data?.data)
+      ? res.data.data
+      : [];
 
-      const rows: any[] = Array.isArray(res.data)
-        ? res.data
-        : Array.isArray(res.data?.data)
-          ? res.data.data
-          : [];
+    let totalOrders = 0;
+    let paidOrders = 0;
+    let unpaidOrders = 0;
 
-      let totalOrders = 0;
-      let paidOrders = 0;
-      let unpaidOrders = 0;
+    rows.forEach((item) => {
+      totalOrders += Number(item.Total_Orders || 0);
+      paidOrders += Number(item.Paid_Orders || 0);
+      unpaidOrders += Number(item.Unpaid_Orders || 0);
+    });
 
-      rows.forEach((item) => {
-        totalOrders += Number(item.Total_Orders || 0);
-        paidOrders += Number(item.Paid_Orders || 0);
-        unpaidOrders += Number(item.Unpaid_Orders || 0);
-      });
-
-      setCounts({
-        totalOrders,
-        paidOrders,
-        unpaidOrders,
-        totalStores: rows.length,
-      });
-    } catch (error) {
-      console.error("Dashboard API error:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+    setCounts({
+      totalOrders,
+      paidOrders,
+      unpaidOrders,
+      totalStores: rows.length,
+    });
+  } catch (error) {
+    console.error("Dashboard API error:", error);
+  } finally {
+    setLoading(false);
+  }
+};
   const totalForChart = counts.paidOrders + counts.unpaidOrders;
 
   const renderLabel = ({ percent = 0 }: PieLabelProps): string =>
@@ -112,8 +102,8 @@ const Dashboard: React.FC = () => {
         <Header sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
 
         <main className="p-6 max-w-9xl mx-auto w-full text-gray-800 dark:text-gray-100">
-          <div className="flex flex-col sm:flex-row mb-8 sm:justify-between bg-green-700 sm:items-center gap-4 px-6 py-4">
-            <h1 className="text-xl md:text-2xl text-white dark:text-gray-100 font-bold">
+          <div className="sticky top-0 z-20 flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 mb-4 px-6 py-4">
+            <h1 className="text-xl md:text-2xl text-white font-bold">
               Dashboard Overview
             </h1>
           </div>

@@ -1,4 +1,3 @@
-
 //ui changes
 import { useEffect, useMemo, useState } from "react";
 import Sidebar from "../../partials/Sidebar";
@@ -119,21 +118,35 @@ const RoleManagement = () => {
           <div className="px-4 sm:px-6 lg:px-8 py-4 w-full max-w-9xl mx-auto">
 
             {/* HEADER SECTION */}
+            {/* CHANGE 1: Added rounded-t-xl for header border radius */}
             <div className="sticky top-16 z-30 before:absolute before:inset-0 before:backdrop-blur-md before:bg-white/90 dark:before:bg-gray-900/90 before:-z-10">
-              <div className="flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 px-6 py-4">
+              <div className="flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 px-6 py-4 rounded-t-xl">
                 <h1 className="text-xl md:text-2xl text-white font-bold">Role Management</h1>
-                <input
-                  type="text"
-                  placeholder="🔍 Search role"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="border rounded px-3 py-2 w-full sm:w-60 h-9 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
-                />
+                
+                {/* CHANGE 2: Search box with search icon inside */}
+                <div className="relative">
+                  <input
+                    type="text"
+                    placeholder=""
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="border rounded-lg px-3 py-2 pl-9 w-full sm:w-60 h-9 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                  />
+                  <svg
+                    className="absolute left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                </div>
               </div>
             </div>
 
-            {/* TABLE CARD */}
-            <div className="bg-white dark:bg-gray-800 shadow-xs rounded-xl p-5 mt-4">
+            {/* CHANGE 1: Card - changed rounded-xl to rounded-b-xl */}
+            <div className="bg-white dark:bg-gray-800 shadow-xs rounded-b-xl p-5 mt-4">
               <div className="overflow-x-auto">
                 <table className="table-auto w-full">
                   <thead className="text-xs font-semibold uppercase text-gray-600 dark:text-gray-500 bg-gray-200 dark:bg-gray-700/50">
@@ -142,13 +155,13 @@ const RoleManagement = () => {
                       <th className="p-2 text-left">Role Name</th>
                       <th className="p-2 text-left">Role Group</th>
                       <th className="p-2 text-center">Actions</th>
-                    </tr>
+                     </tr>
                   </thead>
                   <tbody className="text-sm divide-y divide-gray-100 dark:divide-gray-700/60">
                     {loading ? (
-                      <tr><td colSpan={4} className="p-10 text-center text-gray-500">Loading...</td></tr>
+                       <tr><td colSpan={4} className="p-10 text-center text-gray-500">Loading...</td></tr>
                     ) : paginatedRoles.length === 0 ? (
-                      <tr><td colSpan={4} className="p-10 text-center text-gray-500">No roles found</td></tr>
+                       <tr><td colSpan={4} className="p-10 text-center text-gray-500">No roles found</td></tr>
                     ) : (
                       paginatedRoles.map((role, index) => (
                         <tr key={role.RoleID}>
@@ -224,25 +237,33 @@ const RoleManagement = () => {
             setIsModalOpen(true);
           }}
           className="fixed bottom-6 right-6 bg-green-700 hover:bg-green-800 text-white 
-                         w-10 h-10 text-2xl font-bold rounded
+                         w-10 h-10 text-2xl font-bold rounded-full
                          shadow-lg flex items-center justify-center z-50"
         >
           +
         </button>
       </div>
 
-      {/* ADD/EDIT MODAL */}
+      {/* CHANGE 3 & 4: ADD/EDIT MODAL - Removed Cancel button, added close icon, updated input styles */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-[1000] p-4">
           <div className="bg-white dark:bg-gray-800 rounded-xl w-full max-w-md overflow-hidden shadow-2xl">
-            <h3 className="text-lg text-white text-center bg-green-700 h-12 flex items-center justify-center font-semibold">
-              {editing ? "Edit Role" : "Add New Role"}
-            </h3>
+            <div className="bg-green-700 h-12 flex items-center justify-between px-4">
+              <h3 className="text-lg text-white font-semibold">
+                {editing ? "Edit Role" : "Add New Role"}
+              </h3>
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="text-white hover:text-gray-200 text-2xl font-bold"
+              >
+                ×
+              </button>
+            </div>
             <div className="p-6 space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Role Name</label>
                 <input
-                  className="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 focus:ring-2 focus:ring-green-500 outline-none"
+                  className="w-full border rounded-lg px-3 py-2 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none"
                   value={roleName}
                   onChange={(e) => setRoleName(e.target.value)}
                   placeholder="Enter role name"
@@ -251,7 +272,7 @@ const RoleManagement = () => {
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Role Group</label>
                 <select
-                  className="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 focus:ring-2 focus:ring-green-500 outline-none"
+                  className="w-full border rounded-lg px-3 py-2 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none"
                   value={roleGroupId}
                   onChange={(e) => setRoleGroupId(Number(e.target.value))}
                 >
@@ -261,25 +282,33 @@ const RoleManagement = () => {
                   ))}
                 </select>
               </div>
-              <div className="flex justify-end gap-3 mt-6">
-                <button onClick={() => setIsModalOpen(false)} className="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300 transition">Cancel</button>
-                <button onClick={handleSave} className="px-4 py-2 bg-green-700 text-white rounded hover:bg-green-800 transition">Save Changes</button>
+              <div className="flex justify-end mt-6">
+                <button onClick={handleSave} className="px-4 py-2 bg-green-700 text-white rounded-lg hover:bg-green-800 transition">Save Changes</button>
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* DELETE CONFIRMATION MODAL */}
+      {/* CHANGE 3 & 4: DELETE CONFIRMATION MODAL - Removed Cancel button, added close icon */}
       {deleteId !== null && (
         <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-[1100] p-4">
           <div className="bg-white dark:bg-gray-800 rounded-xl w-full max-w-sm overflow-hidden shadow-2xl">
-            <h3 className="text-lg text-white text-center bg-green-700 h-12 flex items-center justify-center font-semibold">Confirm Delete</h3>
+            <div className="bg-green-700 h-12 flex items-center justify-between px-4">
+              <h3 className="text-lg text-white font-semibold">Confirm Delete</h3>
+              <button
+                onClick={() => setDeleteId(null)}
+                className="text-white hover:text-gray-200 text-2xl font-bold"
+              >
+                ×
+              </button>
+            </div>
             <div className="p-6 text-center">
-              <p className="text-gray-600 dark:text-gray-300 mb-6">Are you sure you want to delete this role?</p>
-              <div className="flex justify-center gap-3">
-                <button onClick={() => setDeleteId(null)} className="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300 transition">Cancel</button>
-                <button onClick={confirmDelete} className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition">Delete</button>
+              <p className="dark:text-gray-300 mb-6">Are you sure you want to delete this role?</p>
+              <div className="flex justify-end">
+                <button onClick={confirmDelete} className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition">
+                  Delete
+                </button>
               </div>
             </div>
           </div>

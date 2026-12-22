@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Sidebar from "../../partials/Sidebar";
 import Header from "../../partials/Header";
 import { httpDelete, httpGet, httpPost, httpPut, httpUploadImage } from "../../services/http.service";
+import { httpGetImageUrl } from "../../services/http.service";
 import type { Category } from "../types/Categories";
 
 
@@ -173,17 +174,7 @@ const CategoryManagement = () => {
   };
 
 
-  const getImageUrl = (path: string) => {
-    if (!path) return null;
-
-    if (path.startsWith("http")) return path;
-
-    // REMOVE leading slash if present
-    const cleanPath = path.startsWith("/") ? path.slice(1) : path;
-
-    return `http://56.152.66.148.host.secureserver.net:7000/api/getimage/${cleanPath}`;
-  };
-
+  
   const filteredCategories = categories.filter((cat) =>
     cat.CategoryName.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -207,8 +198,9 @@ const CategoryManagement = () => {
 
         <main className="grow bg-gray-50 dark:bg-gray-900">
           <div className="px-6 sm:px-6 lg:px-8 py-4 w-full max-w-9xl mx-auto">
-            <div className="flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 px-6 py-4">
-              <h1 className="text-xl md:text-2xl text-white dark:text-gray-100 font-bold">
+            {/* CHANGE 1: Added rounded-t-xl for header border radius */}
+            <div className="sticky top-0 z-20 flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 mb-4 px-6 py-4 rounded-t-xl">
+            <h1 className="text-xl md:text-2xl text-white font-bold">
                 Category Management
               </h1>
 
@@ -229,14 +221,27 @@ const CategoryManagement = () => {
                   </button>
                 )}
 
-                <input
-                  type="text"
-                  placeholder="🔍 Search category"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="border rounded px-3 py-2 w-60 h-9
-                 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
-                />
+                {/* CHANGE 2: Search box with search icon inside */}
+                <div className="relative">
+                  <input
+                    type="text"
+                    placeholder=""
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="border rounded-lg px-3 py-2 pl-9 w-full sm:w-60 h-9 text-sm
+                         dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100
+                         focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                  />
+                  <svg
+                    className="absolute left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                </div>
               </div>
 
 
@@ -246,15 +251,15 @@ const CategoryManagement = () => {
               <button
                 onClick={() => openModal()}
                 className="fixed bottom-6 right-6 bg-green-700 hover:bg-green-800 text-white 
-                         w-10 h-10 text-2xl font-bold rounded 
+                         w-10 h-10 text-2xl font-bold rounded-full 
                          shadow-lg flex items-center justify-center z-50"
               >
                 +
               </button>
             </div>
           </div>
-          {/* Card */}
-          <div className="bg-white dark:bg-gray-800 shadow-xs rounded-xl p-5 ml-8 mr-8 mb-6">
+          {/* CHANGE 1: Card - changed rounded-xl to rounded-b-xl */}
+          <div className="bg-white dark:bg-gray-800 shadow-xs rounded-b-xl p-5 ml-8 mr-8 mb-6">
             {/* Table */}
             <div className="overflow-x-auto">
               <table className="table-auto w-full">
@@ -294,56 +299,23 @@ const CategoryManagement = () => {
                     <th className="p-2 whitespace-nowrap">
                       <div className="font-semibold text-center">Actions</div>
                     </th>
-                  </tr>
-
-                  {/* <tr>
-                      <th className="p-2 whitespace-nowrap">
-                        <div className="font-semibold text-left">
-                          Category Name
-                        </div>
-                      </th>
-                      <th className="p-2 whitespace-nowrap">
-                        <div className="font-semibold text-center">
-                          Profile Icon
-                        </div>
-                      </th>
-                      <th className="p-2 whitespace-nowrap">
-                        <div className="font-semibold text-center">
-                          Actions
-                        </div>
-                      </th>
-                    </tr> */}
+                   </tr>
                 </thead>
 
                 <tbody className="text-sm divide-y divide-gray-100 dark:divide-gray-700/60">
                   {loading ? (
-                    <tr>
-                      {/* <td colSpan={4} className="p-3 text-center">Loading...</td> */}
-                    </tr>
+                     <tr>
+                      <td colSpan={4} className="p-3 text-center">Loading...</td>
+                     </tr>
                   ) : filteredCategories.length === 0 ? (
-                    <tr>
+                     <tr>
                       <td colSpan={4} className="p-3 text-center">
-                        {/* No categories found */}
+                        No categories found
                       </td>
-                    </tr>
+                     </tr>
                   ) : (
                     paginatedCategories.map((cat, index) => (
                       <tr key={cat.CategoryID}>
-                        {/* <td className="p-2 text-center">
-          <input
-            type="checkbox"
-            checked={selectedCategories.includes(cat.CategoryID)}
-            onChange={(e) => {
-              if (e.target.checked) {
-                setSelectedCategories([...selectedCategories, cat.CategoryID]);
-              } else {
-                setSelectedCategories(
-                  selectedCategories.filter((id) => id !== cat.CategoryID)
-                );
-              }
-            }}
-          />
-        </td> */}
                         <td className="p-2 text-center">
                           {(currentPage - 1) * itemsPerPage + index + 1}
                         </td>
@@ -358,9 +330,9 @@ const CategoryManagement = () => {
                           <div className="flex justify-center">
                             {cat.ProfileIcon ? (
                               <img
-                                src={getImageUrl(cat.ProfileIcon)}
+                                src={httpGetImageUrl(cat.ProfileIcon)}
                                 alt={cat.CategoryName}
-                                className="h-15 w-20 rounded object-cover border dark:border-gray-700"
+                                className="h-15 w-20 rounded object-cover border"
                               />
                             ) : (
                               <div className="h-12 w- rounded bg-gray-200 dark:bg-gray-700" />
@@ -403,19 +375,27 @@ const CategoryManagement = () => {
               </table>
             </div>
 
-            {/* Add / Edit Modal */}
+            {/* CHANGE 3 & 4: Add/Edit Modal - Removed Cancel button, added close icon, updated input styles */}
             {isModalOpen && (
               <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-[1000]">
                 <div className="bg-white dark:bg-gray-800 rounded-xl w-96 overflow-hidden">
-                  <h3 className="text-lg text-white text-center bg-green-700 h-10 flex items-center justify-center font-semibold">
-                    {currentCategory ? "Edit Category" : "Add Category"}
-                  </h3>
+                  <div className="bg-green-700 h-12 flex items-center justify-between px-4">
+                    <h3 className="text-lg text-white font-semibold">
+                      {currentCategory ? "Edit Category" : "Add Category"}
+                    </h3>
+                    <button
+                      onClick={closeModal}
+                      className="text-white hover:text-gray-200 text-2xl font-bold"
+                    >
+                      ×
+                    </button>
+                  </div>
                   <div className="p-4">
                     <label className="block mb-2 text-gray-700 dark:text-gray-500">
                       Category Name
                     </label>
                     <input
-                      className="w-full border rounded px-3 py-2 mb-4 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
+                      className="w-full border rounded-lg px-3 py-2 mb-4 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
                       value={categoryName}
                       onChange={(e) => setCategoryName(e.target.value)}
                     />
@@ -479,22 +459,16 @@ const CategoryManagement = () => {
                     ) : (
                       currentCategory?.ProfileIcon && (
                         <img
-                          src={getImageUrl(currentCategory.ProfileIcon)}
+                          src={httpGetImageUrl(currentCategory.ProfileIcon)}
                           className="h-16 w-16 rounded mb-4 border dark:border-gray-700"
                         />
                       )
                     )}
 
 
-                    <div className="flex justify-end gap-2">
+                    <div className="flex justify-end">
                       <button
-                        className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded"
-                        onClick={closeModal}
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        className="bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded"
+                        className="bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded-lg transition"
                         onClick={handleSave}
                       >
                         Save
@@ -505,14 +479,21 @@ const CategoryManagement = () => {
               </div>
             )}
 
-            {/* Delete Confirmation */}
+            {/* CHANGE 3 & 4: Delete Confirmation Modal - Removed Cancel button, added close icon */}
             {deleteCategoryId && (
               <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-[1000]">
                 <div className="bg-white dark:bg-gray-800 rounded-xl w-96 overflow-hidden">
-
-                  <h3 className="text-lg text-white text-center bg-green-700 h-10 flex items-center justify-center font-semibold">
-                    {isBulkDelete ? "Delete Selected Categories" : "Confirm Delete"}
-                  </h3>
+                  <div className="bg-green-700 h-12 flex items-center justify-between px-4">
+                    <h3 className="text-lg text-white font-semibold">
+                      {isBulkDelete ? "Delete Selected Categories" : "Confirm Delete"}
+                    </h3>
+                    <button
+                      onClick={() => setDeleteCategoryId(null)}
+                      className="text-white hover:text-gray-200 text-2xl font-bold"
+                    >
+                      ×
+                    </button>
+                  </div>
                   <div className="p-4">
                     <p className="mb-4 ">
                       {isBulkDelete
@@ -520,15 +501,9 @@ const CategoryManagement = () => {
                         : "Are you sure you want to delete this category?"}
                     </p>
 
-                    <div className="flex justify-end gap-2">
+                    <div className="flex justify-end">
                       <button
-                        className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded"
-                        onClick={() => setDeleteCategoryId(null)}
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded"
+                        className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition"
                         onClick={confirmDelete}
                       >
                         Delete
@@ -560,8 +535,8 @@ const CategoryManagement = () => {
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPage(p => p - 1)}
                   className={`px-3 py-1 rounded ${currentPage === 1
-                      ? "bg-gray-300 cursor-not-allowed"
-                      : "bg-green-600 text-white hover:bg-green-700"
+                    ? "bg-gray-300 cursor-not-allowed"
+                    : "bg-green-600 text-white hover:bg-green-700"
                     }`}
                 >
                   Prev
@@ -571,8 +546,8 @@ const CategoryManagement = () => {
                   disabled={currentPage === totalPages}
                   onClick={() => setCurrentPage(p => p + 1)}
                   className={`px-3 py-1 rounded ${currentPage === totalPages
-                      ? "bg-gray-300 cursor-not-allowed"
-                      : "bg-green-600 text-white hover:bg-green-700"
+                    ? "bg-gray-300 cursor-not-allowed"
+                    : "bg-green-600 text-white hover:bg-green-700"
                     }`}
                 >
                   Next

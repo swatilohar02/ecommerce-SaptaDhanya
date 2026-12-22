@@ -6,7 +6,7 @@ import {
   httpGet,
   httpPost,
   httpPut,
-  httpUploadImage,
+  httpUploadImage, httpGetImageUrl
 } from "../../services/http.service";
 
 interface OfferRecord {
@@ -47,7 +47,7 @@ const OfferDetails = () => {
   const pincodeId = Number(localStorage.getItem("pincodeId") || user?.pincodeId || 0);
   const storeId = Number(localStorage.getItem("storeId") || 0);
   const userId = Number(user?.userId || 0);
-
+  const [deleteOfferId, setDeleteOfferId] = useState<number | null>(null);
   const [formData, setFormData] = useState<any>({
     ProductOfferName: "",
     OfferStartDate: "",
@@ -60,12 +60,7 @@ const OfferDetails = () => {
     ShowNotes: 0,
   });
 
-  const getImageUrl = (path: string | null | undefined) => {
-    if (!path || path === "" || path === "null") return null;
-    if (path.startsWith("http")) return path;
-    const cleanPath = path.startsWith("/") ? path.slice(1) : path;
-    return `http://56.152.66.148.host.secureserver.net:7000/api/getimage/${cleanPath}`;
-  };
+
 
   const fetchOffers = async () => {
     try {
@@ -101,7 +96,7 @@ const OfferDetails = () => {
         });
 
         setUploadedImagePath(offer.Images || "");
-        setPreviewImage(getImageUrl(offer.Images));
+        setPreviewImage(httpGetImageUrl(offer.Images));
         await fetchProducts(offer.CategoryID);
       } else {
         resetForm();
@@ -139,16 +134,16 @@ const OfferDetails = () => {
   //     console.error("Product fetch error:", err);
   //   }
   // };
-const fetchProducts = async (catId: number) => {
-  try {
-    const res = await httpGet(
-      `/products/getProductsByCategory/${catId}/${pincodeId}/${storeId}`
-    );
-    setFilteredProducts(res.data?.data || []);
-  } catch (err) {
-    console.error("Product fetch error:", err);
-  }
-};
+  const fetchProducts = async (catId: number) => {
+    try {
+      const res = await httpGet(
+        `/products/getProductsByCategory/${catId}/${pincodeId}/${storeId}`
+      );
+      setFilteredProducts(res.data?.data || []);
+    } catch (err) {
+      console.error("Product fetch error:", err);
+    }
+  };
 
   const handleProductChange = (prodId: string) => {
     const id = Number(prodId);
@@ -218,6 +213,19 @@ const fetchProducts = async (catId: number) => {
     currentPage * itemsPerPage
   );
 
+  const confirmDelete = async () => {
+  if (!deleteOfferId) return;
+
+  try {
+    await httpDelete(`/products/productoffers/${deleteOfferId}`);
+    showPopup("Offer Deleted Successfully");
+    await fetchOffers();
+  } catch (error) {
+    console.error("Delete failed", error);
+  } finally {
+    setDeleteOfferId(null);
+  }
+};
   return (
     <div className="flex h-screen overflow-hidden">
       <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
@@ -228,25 +236,38 @@ const fetchProducts = async (catId: number) => {
         <main className="grow bg-gray-50 dark:bg-gray-900">
           <div className="px-4 sm:px-6 lg:px-8 py-4 w-full max-w-9xl mx-auto">
             {/* HEADER */}
+            {/* CHANGE 1: Added rounded-t-xl for header border radius */}
             <div className="sticky top-16 z-30 before:absolute before:inset-0 before:backdrop-blur-md before:bg-white/90 dark:before:bg-gray-900/90 before:-z-10">
-              <div className="flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 px-6 py-4">
+              <div className="flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 px-6 py-4 rounded-t-xl">
                 <h1 className="text-xl md:text-2xl text-white dark:text-gray-100 font-bold">
                   Offer Management
                 </h1>
                 <div className="flex items-center gap-3">
-                  <input
-                    type="text"
-                    placeholder="🔍 Search offers"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="border rounded px-3 py-2 w-full sm:w-60 h-9 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 text-sm outline-none"
-                  />
+                  {/* CHANGE 2: Search box with search icon inside */}
+                  <div className="relative">
+                    <input
+                      type="text"
+                      placeholder=""
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="border rounded-lg px-3 py-2 pl-9 w-full sm:w-60 h-9 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 text-sm outline-none focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                    />
+                    <svg
+                      className="absolute left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* TABLE CARD */}
-            <div className="bg-white dark:bg-gray-800 shadow-xs rounded-xl p-5 mt-4">
+            {/* CHANGE 1: Card - changed rounded-xl to rounded-b-xl */}
+            <div className="bg-white dark:bg-gray-800 shadow-xs rounded-b-xl p-5 mt-4">
               <div className="overflow-x-auto">
                 <table className="table-auto w-full">
                   <thead className="text-xs font-semibold uppercase text-gray-600 dark:text-gray-500 bg-gray-200 dark:bg-gray-700/50">
@@ -256,42 +277,42 @@ const fetchProducts = async (catId: number) => {
                       <th className="p-2 text-left">Offer Name</th>
                       <th className="p-2 text-left hidden md:table-cell">Notes</th>
                       <th className="p-2 text-center">Actions</th>
-                    </tr>
+                     </tr>
                   </thead>
                   <tbody className="text-sm divide-y divide-gray-100 dark:divide-gray-700">
                     {loading ? (
-                      <tr>
+                       <tr>
                         <td colSpan={5} className="p-8 text-center text-gray-400 italic">
                           Loading records...
-                        </td>
-                      </tr>
+                         </td>
+                       </tr>
                     ) : paginatedOffers.length === 0 ? (
-                      <tr>
+                       <tr>
                         <td colSpan={5} className="p-8 text-center text-gray-400 italic">
                           No offers found
-                        </td>
-                      </tr>
+                         </td>
+                       </tr>
                     ) : (
                       paginatedOffers.map((o, idx) => (
                         <tr key={o.ProductOfferID || idx} className="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition">
                           <td className="p-2 text-center text-gray-500 font-medium">
                             {(currentPage - 1) * itemsPerPage + idx + 1}
-                          </td>
+                           </td>
                           <td className="p-2 text-center">
                             <img
-                              src={getImageUrl(o.Images) || "https://via.placeholder.com/80x50?text=No+Image"}
+                              src={httpGetImageUrl(o.Images)}
                               className="h-10 w-16 object-cover rounded border mx-auto"
                               alt="Offer"
                             />
-                          </td>
+                           </td>
                           <td className="p-2 font-medium text-gray-800 dark:text-gray-100">
                             {o.ProductOfferName}
-                          </td>
+                           </td>
                           <td className="p-2 text-gray-600 dark:text-gray-400 hidden md:table-cell">
                             <div className="line-clamp-1 italic">
                               {o.ShowNotes == 1 ? (o.Notes || "-") : <span className="opacity-30">Hidden</span>}
                             </div>
-                          </td>
+                           </td>
                           <td className="p-2 text-center">
                             <div className="flex justify-center gap-3">
                               <button
@@ -301,24 +322,18 @@ const fetchProducts = async (catId: number) => {
                                 ✏️
                               </button>
                               <button
-                                onClick={async () => {
-                                  if (window.confirm("Delete this offer?")) {
-                                    await httpDelete(`/products/productoffers/${o.ProductOfferID}`);
-                                    fetchOffers();
-                                    showPopup("Offer Deleted");
-                                  }
-                                }}
+                               onClick={() => setDeleteOfferId(o.ProductOfferID)}
                                 className="text-gray-500 hover:text-red-600 transition transform hover:scale-125"
                               >
                                 🗑️
                               </button>
                             </div>
-                          </td>
-                        </tr>
+                           </td>
+                         </tr>
                       ))
                     )}
                   </tbody>
-                </table>
+                 </table>
               </div>
             </div>
 
@@ -355,26 +370,34 @@ const fetchProducts = async (catId: number) => {
         <button
           onClick={() => openModal()}
           className="fixed bottom-6 right-6 bg-green-700 hover:bg-green-800 text-white 
-                         w-10 h-10 text-2xl font-bold rounded
+                         w-10 h-10 text-2xl font-bold rounded-full
                          shadow-lg flex items-center justify-center z-50"
         >
           +
         </button>
       </div>
 
-      {/* MODAL */}
+      {/* CHANGE 3 & 4: MODAL - Removed Cancel button, added close icon, updated input styles */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[1000] p-4">
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden border dark:border-gray-700">
-            <h3 className="bg-green-700 p-3 text-center text-white font-bold uppercase tracking-wider text-sm">
-              {currentOffer ? "Update Offer" : "Add New Offer"}
-            </h3>
+            <div className="bg-green-700 p-3 flex justify-between items-center">
+              <h3 className="text-white font-bold uppercase tracking-wider text-sm">
+                {currentOffer ? "Update Offer" : "Add New Offer"}
+              </h3>
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="text-white hover:text-gray-200 text-2xl font-bold"
+              >
+                ×
+              </button>
+            </div>
 
             <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
               <div>
                 <label className="block text-xs font-bold text-gray-500 mb-1 uppercase">Offer Name</label>
                 <input
-                  className="w-full border rounded-lg p-2 text-sm outline-none dark:bg-gray-700 dark:text-white dark:border-gray-600 focus:ring-2 focus:ring-green-500"
+                  className="w-full border rounded-lg p-2 text-sm outline-none dark:bg-gray-700 dark:text-white dark:border-gray-600 focus:ring-2 focus:ring-green-500 focus:border-transparent"
                   placeholder="e.g. Summer Bonanza"
                   value={formData.ProductOfferName}
                   onChange={(e) => setFormData({ ...formData, ProductOfferName: e.target.value })}
@@ -386,7 +409,7 @@ const fetchProducts = async (catId: number) => {
                   <label className="block text-xs font-bold text-gray-500 mb-1 uppercase">Start Date</label>
                   <input
                     type="date"
-                    className="w-full border rounded-lg p-2 text-sm outline-none dark:bg-gray-700 dark:text-white dark:border-gray-600"
+                    className="w-full border rounded-lg p-2 text-sm outline-none dark:bg-gray-700 dark:text-white dark:border-gray-600 focus:ring-2 focus:ring-green-500 focus:border-transparent"
                     value={formData.OfferStartDate}
                     onChange={(e) => setFormData({ ...formData, OfferStartDate: e.target.value })}
                   />
@@ -395,7 +418,7 @@ const fetchProducts = async (catId: number) => {
                   <label className="block text-xs font-bold text-gray-500 mb-1 uppercase">End Date</label>
                   <input
                     type="date"
-                    className="w-full border rounded-lg p-2 text-sm outline-none dark:bg-gray-700 dark:text-white dark:border-gray-600"
+                    className="w-full border rounded-lg p-2 text-sm outline-none dark:bg-gray-700 dark:text-white dark:border-gray-600 focus:ring-2 focus:ring-green-500 focus:border-transparent"
                     value={formData.OfferEndDate}
                     onChange={(e) => setFormData({ ...formData, OfferEndDate: e.target.value })}
                   />
@@ -406,11 +429,20 @@ const fetchProducts = async (catId: number) => {
                 <div>
                   <label className="block text-xs font-bold text-gray-500 mb-1 uppercase">Category</label>
                   <select
-                    className="w-full border rounded-lg p-2 text-sm outline-none dark:bg-gray-700 dark:text-white dark:border-gray-600"
+                    className="w-full border rounded-lg p-2 text-sm outline-none dark:bg-gray-700 dark:text-white dark:border-gray-600 focus:ring-2 focus:ring-green-500 focus:border-transparent"
                     value={formData.CategoryID}
                     onChange={(e) => {
-                      fetchProducts(Number(e.target.value));
-                      setFormData({ ...formData, CategoryID: e.target.value, ProductID: "" });
+                      const catId = Number(e.target.value);
+
+                      setFilteredProducts([]);
+
+                      fetchProducts(catId);
+
+                      setFormData({
+                        ...formData,
+                        CategoryID: catId,
+                        ProductID: "",
+                      });
                     }}
                   >
                     <option value="">Select Category</option>
@@ -422,7 +454,7 @@ const fetchProducts = async (catId: number) => {
                 <div>
                   <label className="block text-xs font-bold text-gray-500 mb-1 uppercase">Product</label>
                   <select
-                    className="w-full border rounded-lg p-2 text-sm outline-none dark:bg-gray-700 dark:text-white dark:border-gray-600"
+                    className="w-full border rounded-lg p-2 text-sm outline-none dark:bg-gray-700 dark:text-white dark:border-gray-600 focus:ring-2 focus:ring-green-500 focus:border-transparent"
                     value={formData.ProductID}
                     onChange={(e) => handleProductChange(e.target.value)}
                   >
@@ -437,7 +469,7 @@ const fetchProducts = async (catId: number) => {
               <div>
                 <label className="block text-xs font-bold text-gray-500 mb-1 uppercase">Notes</label>
                 <textarea
-                  className="w-full border rounded-lg p-2 text-sm outline-none h-20 dark:bg-gray-700 dark:text-white dark:border-gray-600"
+                  className="w-full border rounded-lg p-2 text-sm outline-none h-20 dark:bg-gray-700 dark:text-white dark:border-gray-600 focus:ring-2 focus:ring-green-500 focus:border-transparent"
                   placeholder="Terms and conditions..."
                   value={formData.Notes}
                   onChange={(e) => setFormData({ ...formData, Notes: e.target.value })}
@@ -487,17 +519,11 @@ const fetchProducts = async (catId: number) => {
               </div>
             </div>
 
-            <div className="p-4 border-t flex gap-3 bg-gray-50 dark:bg-gray-800">
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="flex-1 py-2 bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300 font-bold rounded-lg text-sm hover:bg-gray-300 transition"
-              >
-                Cancel
-              </button>
+            <div className="p-4 border-t bg-gray-50 dark:bg-gray-800">
               <button
                 disabled={modalLoading}
                 onClick={handleSave}
-                className="flex-1 py-2 bg-green-700 text-white font-bold rounded-lg text-sm hover:bg-green-800 transition shadow-lg shadow-green-900/20"
+                className="w-full py-2 bg-green-700 text-white font-bold rounded-lg text-sm hover:bg-green-800 transition shadow-lg shadow-green-900/20"
               >
                 {modalLoading ? "Saving..." : "Save Offer"}
               </button>
@@ -505,7 +531,40 @@ const fetchProducts = async (catId: number) => {
           </div>
         </div>
       )}
+      
+      {/* CHANGE 3 & 4: DELETE CONFIRMATION MODAL - Removed Cancel button, added close icon */}
+      {deleteOfferId && (
+        <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-[1000]">
+          <div className="bg-white dark:bg-gray-800 rounded-xl w-96 overflow-hidden">
+            <div className="bg-green-700 h-12 flex items-center justify-between px-4">
+              <h3 className="text-lg text-white font-semibold">
+                Confirm Delete
+              </h3>
+              <button
+                onClick={() => setDeleteOfferId(null)}
+                className="text-white hover:text-gray-200 text-2xl font-bold"
+              >
+                ×
+              </button>
+            </div>
+            <div className="p-4">
+              <p className="mb-4 text-gray-700 dark:text-gray-300">
+                Are you sure you want to delete this offer?
+              </p>
 
+              <div className="flex justify-end">
+                <button
+                  className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition"
+                  onClick={confirmDelete}
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      
       {/* POPUP */}
       {popupMessage && (
         <div className="fixed bottom-10 left-1/2 -translate-x-1/2 bg-green-600 text-white px-6 py-3 rounded-full shadow-2xl z-[10000] font-bold animate-bounce flex items-center gap-2">

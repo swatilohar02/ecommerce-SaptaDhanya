@@ -370,9 +370,9 @@ const OrderDetails = () => {
                   </div>
                 )}
                 <div className="product-info-details">
-                  <p className="product-name-detail">{item.ProductName}</p>
+                  <p className="product-name-detail">{item.ProductName} ({item.subproduct}{item.unit})</p>
                   <p className="product-meta-detail">
-                    <span className="price-highlight">Price: ₹{item.Rate.toFixed(2)}</span> Qty: {item.Quantity} {item.unit}
+                    <span className="price-highlight">Price: ₹{item.Rate.toFixed(2)}</span> Qty: {item.Quantity}
                     {item.Discounts > 0 && <span className="discount-badge-green"> {item.Discounts}% off</span>}
                   </p>
                   <p className="product-tap-text-green">Tap to view details ›</p>
@@ -442,7 +442,7 @@ const OrderDetails = () => {
                   )}
                 </div>
                 
-                <h3 className="modal-item-name">{selectedItem.ProductName}</h3>
+                <h3 className="modal-item-name">{selectedItem.ProductName} ({selectedItem.subproduct} {selectedItem.unit})</h3>
                 
                 {selectedItem.Discounts > 0 ? (
                   <div className="modal-price-row">
@@ -452,7 +452,7 @@ const OrderDetails = () => {
                 ) : null}
                 
                 <p className="modal-final-price">
-                  <span className="price-highlight">Price: ₹{selectedItem.Amount.toFixed(2)}</span> Qty: {selectedItem.Quantity} {selectedItem.unit}
+                  <span className="price-highlight">Price: ₹{selectedItem.Amount.toFixed(2)}</span> Qty: {selectedItem.Quantity}
                 </p>
                 
                 {selectedItem.Descriptions && selectedItem.Descriptions !== "1" && (

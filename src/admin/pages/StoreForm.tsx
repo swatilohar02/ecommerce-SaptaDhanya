@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useRef,useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Sidebar from "../../partials/Sidebar";
 import Header from "../../partials/Header";
@@ -60,7 +60,7 @@ const StoreForm = ({ mode }: { mode: Mode }) => {
     Description: ""
   });
   const [addingPincode, setAddingPincode] = useState(false);
-
+  
   // Success popup
   const [popupMessage, setPopupMessage] = useState("");
 
@@ -68,7 +68,7 @@ const StoreForm = ({ mode }: { mode: Mode }) => {
     setPopupMessage(message);
     setTimeout(() => setPopupMessage(""), 2000);
   };
-
+ 
   const [form, setForm] = useState({
     StoreName: "",
     StoreType: "",
@@ -106,6 +106,8 @@ const StoreForm = ({ mode }: { mode: Mode }) => {
   const [userRoleType, setUserRoleType] = useState<"CUSTOMER" | "OTHER" | null>(null);
   const [showConvertWarning, setShowConvertWarning] = useState(false);
 
+  const storeTypeRef = useRef(null);
+  const pincodeRef = useRef(null);
   /* ================= HANDLE MAP LOCATION SELECT ================= */
   const handleLocationSelect = (locationData: any) => {
     console.log("Map modal returned data:", locationData);
@@ -179,6 +181,23 @@ const StoreForm = ({ mode }: { mode: Mode }) => {
     setIsMapModalOpen(false);
   };
 
+ useEffect(() => {
+  const handleClickOutside = (event: MouseEvent) => {
+    if (pincodeRef.current && !pincodeRef.current.contains(event.target as Node)) {
+      setPincodeOpen(false);
+    }
+
+    // if (storeTypeRef.current && !storeTypeRef.current.contains(event.target)) {
+    //   setStoreTypeOpen(false);
+    // }
+  };
+
+  document.addEventListener("mousedown", handleClickOutside);
+
+  return () => {
+    document.removeEventListener("mousedown", handleClickOutside);
+  };
+}, []);
   useEffect(() => {
     const loadRoles = async () => {
       try {
@@ -365,28 +384,28 @@ const StoreForm = ({ mode }: { mode: Mode }) => {
     return Object.keys(e).length === 0;
   };
 
-const validateIncharge = () => {
-  const e: Record<string, string> = {};
+  const validateIncharge = () => {
+    const e: Record<string, string> = {};
 
-  if (!/^\d{10}$/.test(inchargeForm.MobileNumber))
-    e.MobileNumber = "Enter valid 10 digit mobile number";
+    if (!/^\d{10}$/.test(inchargeForm.MobileNumber))
+      e.MobileNumber = "Enter valid 10 digit mobile number";
 
-  if (!inchargeForm.FullName)
-    e.FullName = "Full name is required";
+    if (!inchargeForm.FullName)
+      e.FullName = "Full name is required";
 
-  if (
-    inchargeForm.Email &&
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inchargeForm.Email)
-  )
-    e.Email = "Enter valid email address";
+    if (
+      inchargeForm.Email &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inchargeForm.Email)
+    )
+      e.Email = "Enter valid email address";
 
-  // Password only required for new users
-  if (!existingUser && inchargeForm.Password.length < 6)
-    e.Password = "Minimum 6 characters required";
+    // Password only required for new users
+    if (!existingUser && inchargeForm.Password.length < 6)
+      e.Password = "Minimum 6 characters required";
 
-  setErrors(prev => ({ ...prev, ...e }));
-  return Object.keys(e).length === 0;
-};
+    setErrors(prev => ({ ...prev, ...e }));
+    return Object.keys(e).length === 0;
+  };
 
   const validateField = (name: string, value: any) => {
     let error = "";
@@ -445,37 +464,37 @@ const validateIncharge = () => {
     setErrors(prev => ({ ...prev, [name]: error }));
   };
 
-const validateInchargeField = (name: string, value: any) => {
-  let error = "";
+  const validateInchargeField = (name: string, value: any) => {
+    let error = "";
 
-  switch (name) {
-    case "MobileNumber":
-      if (!value) error = "Mobile number is required";
-      else if (!/^\d{10}$/.test(value))
-        error = "Enter valid 10 digit mobile number";
-      break;
+    switch (name) {
+      case "MobileNumber":
+        if (!value) error = "Mobile number is required";
+        else if (!/^\d{10}$/.test(value))
+          error = "Enter valid 10 digit mobile number";
+        break;
 
-    case "FullName":
-      if (!value) error = "Full name is required";
-      break;
+      case "FullName":
+        if (!value) error = "Full name is required";
+        break;
 
-    case "Email":
-      if (value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))
-        error = "Enter valid email address";
-      break;
+      case "Email":
+        if (value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))
+          error = "Enter valid email address";
+        break;
 
-    case "Password":
-      // Password is only required for new users (no existing user)
-      if (!existingUser && (!value || value.length < 6))
-        error = "Minimum 6 characters required";
-      break;
+      case "Password":
+        // Password is only required for new users (no existing user)
+        if (!existingUser && (!value || value.length < 6))
+          error = "Minimum 6 characters required";
+        break;
 
-    default:
-      break;
-  }
+      default:
+        break;
+    }
 
-  setErrors(prev => ({ ...prev, [name]: error }));
-};
+    setErrors(prev => ({ ...prev, [name]: error }));
+  };
 
   /* ================= ADD/UPDATE STORE ================= */
   const handleAddStore = async () => {
@@ -568,212 +587,212 @@ const validateInchargeField = (name: string, value: any) => {
     }
   };
 
-const checkMobile = async (mobile: string) => {
-  if (mobile.length !== 10) return;
+  const checkMobile = async (mobile: string) => {
+    if (mobile.length !== 10) return;
 
-  setCheckingMobile(true);
-  setExistingUser(null);
-  setUserRoleType(null);
-  setShowConvertWarning(false);
-
-  try {
-    const res = await httpGet(`/user/searchUser/${mobile}`);
-
-    if (res?.data?.success === 1 && res.data.data.length > 0) {
-      const user = res.data.data[0];
-      setExistingUser(user);
-
-      // Check if user is customer (usertypeID === 2)
-      if (user.usertypeID === 2 || user.RoleName === "Customer") {
-        setUserRoleType("CUSTOMER");
-        setShowConvertWarning(true);
-        // Auto-fill name and email from existing user
-        setInchargeForm(prev => ({
-          ...prev,
-          FullName: user.FullName || "",
-          Email: user.EmailID || "",
-        }));
-      } else {
-        setUserRoleType("OTHER");
-      }
-    } else {
-      setExistingUser(null);
-      setUserRoleType(null);
-      setShowConvertWarning(false);
-    }
-  } catch (error) {
-    console.error("Error checking mobile:", error);
+    setCheckingMobile(true);
     setExistingUser(null);
-  } finally {
-    setCheckingMobile(false);
-  }
-};
+    setUserRoleType(null);
+    setShowConvertWarning(false);
 
-const handleCreateIncharge = async () => {
-  if (!validateIncharge()) return;
+    try {
+      const res = await httpGet(`/user/searchUser/${mobile}`);
 
-  setLoading(true);
-  try {
-    // Get Store Incharge role
-    const storeInchargeRole = roles.find(r => r.RoleName === "Store Incharge");
-    if (!storeInchargeRole) {
-      console.error("Store Incharge role not found");
-      return;
+      if (res?.data?.success === 1 && res.data.data.length > 0) {
+        const user = res.data.data[0];
+        setExistingUser(user);
+
+        // Check if user is customer (usertypeID === 2)
+        if (user.usertypeID === 2 || user.RoleName === "Customer") {
+          setUserRoleType("CUSTOMER");
+          setShowConvertWarning(true);
+          // Auto-fill name and email from existing user
+          setInchargeForm(prev => ({
+            ...prev,
+            FullName: user.FullName || "",
+            Email: user.EmailID || "",
+          }));
+        } else {
+          setUserRoleType("OTHER");
+        }
+      } else {
+        setExistingUser(null);
+        setUserRoleType(null);
+        setShowConvertWarning(false);
+      }
+    } catch (error) {
+      console.error("Error checking mobile:", error);
+      setExistingUser(null);
+    } finally {
+      setCheckingMobile(false);
     }
+  };
 
-    // Get Store User type
-    const storeUserType = storeTypes.find(t => t.UserType === "Store User");
-    if (!storeUserType) {
-      console.error("Store User type not found");
-      return;
-    }
+  const handleCreateIncharge = async () => {
+    if (!validateIncharge()) return;
 
-    const storeID = Number(localStorage.getItem("StoreID"));
-    let userId: number;
-
-    if (existingUser) {
-      // CASE 1: Existing user (Customer) - Update their info
-      const updatePayload = {
-        UserID: existingUser.UserID,
-        UserTypeID: storeUserType.UserTypeID, // Change to Store User type
-        StoreID: storeID,
-        FullName: inchargeForm.FullName,
-        MobileNumber: Number(inchargeForm.MobileNumber),
-        EmailID: inchargeForm.Email,
-        UpdatedBy: userId,
-        UpdatedDate: toMySQLDateTime(),
-      };
-      
-      const updateRes = await httpPut("/user", updatePayload);
-      if (updateRes?.data?.success !== 1) {
-        console.error("Failed to update user");
+    setLoading(true);
+    try {
+      // Get Store Incharge role
+      const storeInchargeRole = roles.find(r => r.RoleName === "Store Incharge");
+      if (!storeInchargeRole) {
+        console.error("Store Incharge role not found");
         return;
       }
-      
-      userId = existingUser.UserID;
-    } else {
-      // CASE 2: New user - Create them
-      const userPayload = {
-        UserTypeID: storeUserType.UserTypeID,
-        StoreID: storeID,
-        FullName: inchargeForm.FullName,
-        MobileNumber: Number(inchargeForm.MobileNumber),
-        EmailID: inchargeForm.Email,
-        Password: inchargeForm.Password,
-        IsDeleted: 0,
+
+      // Get Store User type
+      const storeUserType = storeTypes.find(t => t.UserType === "Store User");
+      if (!storeUserType) {
+        console.error("Store User type not found");
+        return;
+      }
+
+      const storeID = Number(localStorage.getItem("StoreID"));
+      let userId: number;
+
+      if (existingUser) {
+        // CASE 1: Existing user (Customer) - Update their info
+        const updatePayload = {
+          UserID: existingUser.UserID,
+          UserTypeID: storeUserType.UserTypeID, // Change to Store User type
+          StoreID: storeID,
+          FullName: inchargeForm.FullName,
+          MobileNumber: Number(inchargeForm.MobileNumber),
+          EmailID: inchargeForm.Email,
+          UpdatedBy: userId,
+          UpdatedDate: toMySQLDateTime(),
+        };
+
+        const updateRes = await httpPut("/user", updatePayload);
+        if (updateRes?.data?.success !== 1) {
+          console.error("Failed to update user");
+          return;
+        }
+
+        userId = existingUser.UserID;
+      } else {
+        // CASE 2: New user - Create them
+        const userPayload = {
+          UserTypeID: storeUserType.UserTypeID,
+          StoreID: storeID,
+          FullName: inchargeForm.FullName,
+          MobileNumber: Number(inchargeForm.MobileNumber),
+          EmailID: inchargeForm.Email,
+          Password: inchargeForm.Password,
+          IsDeleted: 0,
+          CreatedBy: userId,
+          CreatedDate: toMySQLDateTime(),
+          UpdatedBy: userId,
+          UpdatedDate: toMySQLDateTime(),
+        };
+
+        const userRes = await httpPost("/user", userPayload);
+        if (userRes?.data?.success !== 1) {
+          console.error("Failed to create user");
+          return;
+        }
+
+        userId = userRes.data.id?.UserID || userRes.data.data?.UserID;
+      }
+
+      // Assign Store Incharge role
+      const rolePayload = {
+        UserId: userId,
+        RoleId: storeInchargeRole.RoleID,
         CreatedBy: userId,
-        CreatedDate: toMySQLDateTime(),
         UpdatedBy: userId,
-        UpdatedDate: toMySQLDateTime(),
+        IsDeleted: 0,
+        IsPrimary: 1,
       };
 
-      const userRes = await httpPost("/user", userPayload);
-      if (userRes?.data?.success !== 1) {
-        console.error("Failed to create user");
-        return;
+      const roleRes = await httpPost("/user/createuserrole", rolePayload);
+
+      if (roleRes?.data?.success === 1) {
+        showPopup("Store incharge created successfully");
+        setTimeout(() => navigate("/stores"), 1500);
+      } else {
+        console.error("Failed to assign role");
       }
 
-      userId = userRes.data.id?.UserID || userRes.data.data?.UserID;
+    } catch (err) {
+      console.error("Error creating store incharge:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /* ================= PINCODE CREATION ================= */
+  const handleCreatePincode = async () => {
+    // Validate pincode fields
+    if (!newPincode.Pincode || !/^\d{6}$/.test(newPincode.Pincode)) {
+      alert("Please enter a valid 6-digit pincode");
+      return;
+    }
+    if (!newPincode.AreaStreetSectorVillage) {
+      alert("Please enter Area/Street/Sector/Village");
+      return;
+    }
+    if (!newPincode.TownCity) {
+      alert("Please enter Town/City");
+      return;
+    }
+    if (!newPincode.State) {
+      alert("Please enter State");
+      return;
     }
 
-    // Assign Store Incharge role
-    const rolePayload = {
-      UserId: userId,
-      RoleId: storeInchargeRole.RoleID,
-      CreatedBy: userId,
-      UpdatedBy: userId,
-      IsDeleted: 0,
-      IsPrimary: 1,
-    };
-
-    const roleRes = await httpPost("/user/createuserrole", rolePayload);
-
-    if (roleRes?.data?.success === 1) {
-      showPopup("Store incharge created successfully");
-      setTimeout(() => navigate("/stores"), 1500);
-    } else {
-      console.error("Failed to assign role");
-    }
-
-  } catch (err) {
-    console.error("Error creating store incharge:", err);
-  } finally {
-    setLoading(false);
-  }
-};
-
-/* ================= PINCODE CREATION ================= */
-const handleCreatePincode = async () => {
-  // Validate pincode fields
-  if (!newPincode.Pincode || !/^\d{6}$/.test(newPincode.Pincode)) {
-    alert("Please enter a valid 6-digit pincode");
-    return;
-  }
-  if (!newPincode.AreaStreetSectorVillage) {
-    alert("Please enter Area/Street/Sector/Village");
-    return;
-  }
-  if (!newPincode.TownCity) {
-    alert("Please enter Town/City");
-    return;
-  }
-  if (!newPincode.State) {
-    alert("Please enter State");
-    return;
-  }
-
-  setAddingPincode(true);
-  try {
-    const payload = {
-      Pincode: Number(newPincode.Pincode),
-      AreaStreetSectorVillage: newPincode.AreaStreetSectorVillage,
-      TownCity: newPincode.TownCity,
-      State: newPincode.State,
-      Description: newPincode.Description || "",
-      CreatedBy: userId,
-      UpdatedBy: userId,
-      IsDeleted: 0
-    };
-
-    const res = await httpPost("/pincode", payload);
-
-    if (res?.data?.success === 1) {
-      // Refresh pincodes list
-      const pincodesRes = await httpGet("/pincode/admin");
-      setPincodes(pincodesRes?.data?.data || []);
-      
-      // Set the newly created pincode as selected
-      const newPincodeId = res.data.data.PincodeID;
-      setForm(prev => ({ 
-        ...prev, 
-        PincodeID: newPincodeId,
+    setAddingPincode(true);
+    try {
+      const payload = {
+        Pincode: Number(newPincode.Pincode),
         AreaStreetSectorVillage: newPincode.AreaStreetSectorVillage,
         TownCity: newPincode.TownCity,
         State: newPincode.State,
-        Description: newPincode.Description
-      }));
-      
-      // Close modal and reset form
-      setIsPincodeModalOpen(false);
-      setNewPincode({
-        Pincode: "",
-        AreaStreetSectorVillage: "",
-        TownCity: "",
-        State: "",
-        Description: ""
-      });
-      
-      showPopup("Pincode added successfully");
-    } else {
-      alert("Failed to add pincode");
+        Description: newPincode.Description || "",
+        CreatedBy: userId,
+        UpdatedBy: userId,
+        IsDeleted: 0
+      };
+
+      const res = await httpPost("/pincode", payload);
+
+      if (res?.data?.success === 1) {
+        // Refresh pincodes list
+        const pincodesRes = await httpGet("/pincode/admin");
+        setPincodes(pincodesRes?.data?.data || []);
+
+        // Set the newly created pincode as selected
+        const newPincodeId = res.data.data.PincodeID;
+        setForm(prev => ({
+          ...prev,
+          PincodeID: newPincodeId,
+          AreaStreetSectorVillage: newPincode.AreaStreetSectorVillage,
+          TownCity: newPincode.TownCity,
+          State: newPincode.State,
+          Description: newPincode.Description
+        }));
+
+        // Close modal and reset form
+        setIsPincodeModalOpen(false);
+        setNewPincode({
+          Pincode: "",
+          AreaStreetSectorVillage: "",
+          TownCity: "",
+          State: "",
+          Description: ""
+        });
+
+        showPopup("Pincode added successfully");
+      } else {
+        alert("Failed to add pincode");
+      }
+    } catch (error) {
+      console.error("Error creating pincode:", error);
+      alert("Error creating pincode");
+    } finally {
+      setAddingPincode(false);
     }
-  } catch (error) {
-    console.error("Error creating pincode:", error);
-    alert("Error creating pincode");
-  } finally {
-    setAddingPincode(false);
-  }
-};
+  };
 
   /* ================= UI ================= */
   return (
@@ -785,8 +804,8 @@ const handleCreatePincode = async () => {
         <main className="grow bg-gray-50 px-3 sm:px-4">
 
           {/* ===== STICKY PAGE HEADER - FIXED WITH Z-INDEX ===== */}
-          <div className="sticky top-0 z-20 bg-gradient-to-r from-green-600 to-green-800 px-4 sm:px-6 py-3 sm:py-4">
-            <h1 className="text-lg sm:text-xl md:text-2xl text-white font-bold tracking-wide">
+          <div className="sticky top-0 z-40 flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 mb-4 px-6 py-4">
+            <h1 className="text-xl md:text-2xl text-white font-bold">
               {mode === "ADD" ? "Add New Store" : "Edit Store"}
             </h1>
           </div>
@@ -1162,7 +1181,7 @@ const handleCreatePincode = async () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mt-4 sm:mt-6">
                 {/* Pincode Dropdown with Add New Option */}
-                <div className="space-y-1 sm:space-y-2 relative">
+                <div ref={pincodeRef} className="space-y-1 sm:space-y-2 relative">
                   <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
                     Pincode <span className="text-red-500">*</span>
                   </label>
@@ -1204,14 +1223,14 @@ const handleCreatePincode = async () => {
                           )}
                         </>
                       )}
-                      
+
                       {/* Existing Pincodes */}
                       {pincodes.map(p => (
                         <div
                           key={p.PincodeID}
                           onClick={() => {
-                            setForm(prev => ({ 
-                              ...prev, 
+                            setForm(prev => ({
+                              ...prev,
                               PincodeID: p.PincodeID,
                               AreaStreetSectorVillage: p.AreaStreetSectorVillage,
                               TownCity: p.TownCity || prev.TownCity,
@@ -1226,9 +1245,9 @@ const handleCreatePincode = async () => {
                           {p.TownCity && <span className="text-gray-500 text-xs ml-1">({p.TownCity})</span>}
                         </div>
                       ))}
-                      
+
                       {pincodes.length === 0 && !isEdit && (
-                        <div 
+                        <div
                           onClick={() => {
                             setPincodeOpen(false);
                             setIsPincodeModalOpen(true);
@@ -1549,8 +1568,10 @@ const handleCreatePincode = async () => {
           {/* Pincode Creation Modal */}
           {isPincodeModalOpen && (
             <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[1000] p-4">
-              <div className="relative bg-white rounded-xl sm:rounded-2xl w-full max-w-[500px] p-5 sm:p-8 shadow-2xl transform transition-all">
-                <button
+              <div className="relative bg-white rounded-xl sm:rounded-2xl w-full max-w-[500px] 
+                p-5 sm:p-8 shadow-2xl transform transition-all 
+                max-h-[95vh] overflow-y-auto">              
+                  <button
                   onClick={() => {
                     setIsPincodeModalOpen(false);
                     setNewPincode({

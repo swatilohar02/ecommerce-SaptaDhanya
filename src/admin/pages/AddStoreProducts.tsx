@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { httpGet, httpPost, httpPut } from "../../services/http.service";
+import { httpGet, httpPost, httpPut,API_BASE_URL_Image } from "../../services/http.service";
 import Sidebar from "../../partials/Sidebar";
 import Header from "../../partials/Header";
 interface StoreProductPayload {
@@ -272,8 +272,7 @@ const AddStoreProducts: React.FC<AddStoreProductsProps> = ({ storeId: propStoreI
                           <td className="p-2 text-center">
                             {p.ProfileUrl ? (
                               <img
-                                src={`http://56.152.66.148.host.secureserver.net:7000/api/getimage/${p.ProfileUrl}`}
-                                className="h-12 w-16 object-cover rounded border mx-auto"
+                                src={`${API_BASE_URL_Image}${p.ProfileUrl}`}
                               />
                             ) : (
                               <div className="h-12 w-16 bg-gray-200 dark:bg-gray-700 rounded mx-auto" />

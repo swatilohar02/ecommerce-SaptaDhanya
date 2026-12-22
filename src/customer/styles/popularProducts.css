@@ -57,13 +57,13 @@
   margin: 0;
   background: linear-gradient(135deg, #2d3436 0%, #163d33 100%);
   -webkit-background-clip: text;
-  background-clip: text; /* Added standard property */
+  background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 .main-title .highlight {
   background: linear-gradient(135deg, #ff6b6b, #ff8e53);
   -webkit-background-clip: text;
-  background-clip: text; /* Added standard property */
+  background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 .section-subtitle {
@@ -260,7 +260,7 @@
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
-  line-clamp: 2; /* Added standard property */
+  line-clamp: 2;
 }
 .modern-product-specs { margin-bottom: 5px; display: flex; align-items: center; }
 .weight-badge {
@@ -328,7 +328,7 @@
 .add-cart-modern:hover { background: #163d33; color: white; transform: translateY(-2px); }
 .buy-now-modern { background: #ee7c3f; color: white; }
 .buy-now-modern:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(255, 107, 107, 0.4); }
-.cart-added-btn { background: linear-gradient(135deg, #22c55e, #16a34a); color: white; }
+.cart-added-btn { background: #f7c00c; color: #163d33; border: 1px solid #e2e8f0; }
 .cart-added-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(34, 197, 94, 0.4); }
 
 /* ================= SUCCESS MESSAGE ================= */
@@ -452,18 +452,221 @@
   .modern-grid-four { grid-template-columns: repeat(2, 1fr); }
   .modern-popular-section { padding: 25px 15px; border-radius: 16px; }
   .section-header-modern { flex-direction: column; align-items: flex-start; gap: 15px; padding: 0; }
-  .main-title { font-size: 32px; }
   .carousel-controls { width: 100%; justify-content: space-between; }
 }
 @media (max-width: 768px) {
-  .modern-grid-four { grid-template-columns: repeat(2, 1fr); gap: 12px; }
-  .modern-product-img { height: 150px; }
-  .modern-product-info { padding: 12px; }
-  .modern-action-buttons { flex-direction: column; gap: 6px; }
-  .add-cart-modern, .buy-now-modern, .cart-added-btn { padding: 8px 0; font-size: 12px; }
+  /* Updated font size for popular product title in mobile */
+  .main-title {
+    font-size: 22px !important;
+  }
+  
+  .section-subtitle {
+    font-size: 13px !important;
+  }
+  
+  .title-badge {
+    padding: 4px 12px;
+    font-size: 10px;
+  }
+  
+  .title-badge .fire-icon {
+    font-size: 12px;
+  }
+  
+  .modern-grid-four { 
+    grid-template-columns: repeat(2, 1fr); 
+    gap: 12px; 
+  }
+  
+  .modern-product-img { 
+    height: 150px; 
+  }
+  
+  .modern-product-info { 
+    padding: 12px; 
+  }
+  
+  /* Make product card layout same as other cards */
+  .modern-product-card {
+    border-radius: 12px;
+  }
+  
+  .modern-product-name {
+    font-size: 14px;
+    height: auto;
+    min-height: 36px;
+    margin-bottom: 4px;
+  }
+  
+  .weight-badge {
+    font-size: 10px;
+    padding: 2px 8px;
+  }
+  
+  .price-currency {
+    font-size: 14px;
+  }
+  
+  .price-amount {
+    font-size: 18px;
+  }
+  
+  .strike-price {
+    font-size: 12px;
+  }
+  
+  .save-amount {
+    font-size: 11px;
+    padding: 2px 6px;
+  }
+  
+  .modern-action-buttons { 
+    flex-direction: column; 
+    gap: 6px; 
+  }
+  
+  .add-cart-modern, .buy-now-modern, .cart-added-btn { 
+    padding: 8px 0; 
+    font-size: 11px;
+    min-width: auto;
+  }
+  
+  .card-badge {
+    top: 8px;
+    left: 8px;
+    padding: 3px 10px;
+    font-size: 10px;
+  }
+  
+  .wishlist-btn {
+    top: 8px;
+    right: 8px;
+    height: 30px;
+    width: 30px;
+    font-size: 14px;
+  }
+  
+  .modern-discount-badge {
+    font-size: 9px;
+    padding: 3px 8px;
+    top: 40%;
+  }
 }
 @media (max-width: 480px) {
-  .modern-grid-four { grid-template-columns: 1fr; max-width: 320px; margin: 0 auto; }
-  .modern-product-img { height: 140px; }
-  .modern-success-message { width: 90%; padding: 12px 20px; }
+  .modern-grid-four { 
+    grid-template-columns: 1fr; 
+    max-width: 320px; 
+    margin: 0 auto; 
+  }
+  
+  /* Make product card layout same as other cards on small mobile */
+  .modern-product-card {
+    flex-direction: row;
+    height: auto;
+    max-height: 140px;
+  }
+  
+  .modern-product-img {
+    width: 100px;
+    height: 140px;
+    flex-shrink: 0;
+  }
+  
+  .modern-product-img img {
+    object-fit: contain;
+    padding: 8px;
+  }
+  
+  .modern-product-info {
+    flex: 1;
+    padding: 10px;
+  }
+  
+  .modern-product-name {
+    font-size: 13px;
+    min-height: auto;
+    margin-bottom: 4px;
+  }
+  
+  .weight-badge {
+    font-size: 9px;
+    padding: 2px 6px;
+  }
+  
+  .price-currency {
+    font-size: 12px;
+  }
+  
+  .price-amount {
+    font-size: 16px;
+  }
+  
+  .modern-price-section {
+    margin-bottom: 6px;
+  }
+  
+  .price-details-row {
+    margin-top: 2px;
+  }
+  
+  .strike-price {
+    font-size: 11px;
+  }
+  
+  .save-amount {
+    font-size: 10px;
+    padding: 2px 5px;
+  }
+  
+  .modern-action-buttons {
+    flex-direction: row;
+    gap: 8px;
+    padding-top: 6px;
+  }
+  
+  .add-cart-modern, .buy-now-modern, .cart-added-btn {
+    padding: 4px 8px;
+    font-size: 10px;
+    min-width: auto;
+  }
+  
+  .card-badge {
+    top: 6px;
+    left: 6px;
+    padding: 2px 8px;
+    font-size: 9px;
+  }
+  
+  .wishlist-btn {
+    top: 6px;
+    right: 6px;
+    height: 26px;
+    width: 26px;
+    font-size: 12px;
+  }
+  
+  .modern-discount-badge {
+    right: 4px;
+    padding: 2px 6px;
+    font-size: 8px;
+    top: 45%;
+  }
+  
+  .modern-success-message { 
+    width: 90%; 
+    padding: 12px 20px; 
+  }
+}
+/* Hide desktop controls on mobile and show mobile indicators only */
+@media (max-width: 768px) {
+  .carousel-controls.desktop-controls {
+    display: none;
+  }
+  
+  .carousel-controls.mobile-controls {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin-top: 20px;
+  }
 }

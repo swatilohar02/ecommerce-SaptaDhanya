@@ -1,10 +1,9 @@
-
 //11/02/2026(functionality complete)
 import { useEffect, useState } from "react";
 import Sidebar from "../../partials/Sidebar";
 import Header from "../../partials/Header";
 import type { Product } from "../types/Product";
-import { API_BASE_URL_Image, httpDelete, httpGet, httpPost, httpPut, httpUploadImage } from "../../services/http.service";
+import { httpGetImageUrl, httpDelete, httpGet, httpPost, httpPut, httpUploadImage } from "../../services/http.service";
 import { getLoggedInUser } from "../../services/http.service";
 import { useNavigate } from "react-router-dom";
 
@@ -287,9 +286,10 @@ const ProductManagement = () => {
 
             <div className="px-3 sm:px-6 lg:px-8 py-4 w-full max-w-9xl mx-auto">
 
-              {/* HEADER - Fixed to match Store Management */}
-              <div className="flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 px-4 sm:px-6 py-4 mb-2">
-                <h1 className="text-lg sm:text-xl md:text-2xl text-white dark:text-gray-100 font-bold">
+              
+              {/* CHANGE 1: Added rounded-t-xl for header border radius */}
+              <div className="sticky top-0 z-20 flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 mb-4 px-6 py-4 rounded-t-xl">
+                <h1 className="text-xl md:text-2xl text-white font-bold">
                   Product Management
                 </h1>
 
@@ -306,20 +306,32 @@ const ProductManagement = () => {
                     </button>
                   )}
 
-                  <input
-                    type="text"
-                    placeholder="🔍 Search product"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="border rounded px-3 py-2 w-full sm:w-60 h-9 text-sm
+                  {/* CHANGE 2: Search box with search icon inside */}
+                  <div className="relative">
+                    <input
+                      type="text"
+                      placeholder=""
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="border rounded-lg px-3 py-2 pl-9 w-full sm:w-60 h-9 text-sm
                          dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100
                          focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                  />
+                    />
+                    <svg
+                      className="absolute left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                  </div>
                 </div>
               </div>
 
-              {/* TABLE CARD */}
-              <div className="bg-white dark:bg-gray-800 shadow-xs rounded-xl p-3 sm:p-5 ml-2 sm:ml-4 mr-2 sm:mr-4 mb-6 overflow-x-auto">
+              {/* CHANGE 1: Card - changed rounded-xl to rounded-b-xl */}
+              <div className="bg-white dark:bg-gray-800 shadow-xs rounded-b-xl p-3 sm:p-5 ml-2 sm:ml-4 mr-2 sm:mr-4 mb-6 overflow-x-auto">
                 <div className="min-w-[1000px] sm:min-w-full">
                   <table className="table-auto w-full text-xs sm:text-sm">
                     <thead className="text-[10px] sm:text-xs font-semibold uppercase text-gray-600 dark:text-gray-500 bg-gray-200 dark:bg-gray-700/50">
@@ -365,7 +377,7 @@ const ProductManagement = () => {
                         <th className="p-1 sm:p-2 text-left">Description</th>
                         <th className="p-1 sm:p-2 text-center">Profile</th>
                         <th className="p-1 sm:p-2 text-center">Actions</th>
-                      </tr>
+                       </tr>
                     </thead>
 
                     <tbody className="text-xs sm:text-sm divide-y divide-gray-100 dark:divide-gray-700/60">
@@ -397,7 +409,7 @@ const ProductManagement = () => {
                             }
                           }}
                         />
-                      </td> */}
+                       </td> */}
 
                             <td className="p-1 sm:p-2 font-medium text-xs sm:text-sm">{p.ProductName}</td>
                             <td className="p-1 sm:p-2 text-xs sm:text-sm">{p.CategoryName}</td>
@@ -420,7 +432,7 @@ const ProductManagement = () => {
                             <td className="p-1 sm:p-2 text-center">
                               {p.ProfileUrl ? (
                                 <img
-                                  src={`http://56.152.66.148.host.secureserver.net:7000/api/getimage/${p.ProfileUrl}`}
+                                  src={httpGetImageUrl(p.ProfileUrl)}
                                   className="h-10 w-14 sm:h-12 sm:w-16 object-cover rounded border mx-auto"
                                 />
                               ) : (
@@ -508,8 +520,8 @@ const ProductManagement = () => {
                       disabled={currentPage === 1}
                       onClick={() => setCurrentPage(p => p - 1)}
                       className={`px-2 sm:px-3 py-1 text-xs sm:text-sm rounded ${currentPage === 1
-                          ? "bg-gray-300 cursor-not-allowed"
-                          : "bg-green-600 text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500"
+                        ? "bg-gray-300 cursor-not-allowed"
+                        : "bg-green-600 text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500"
                         }`}
                     >
                       Prev
@@ -519,8 +531,8 @@ const ProductManagement = () => {
                       disabled={currentPage === totalPages}
                       onClick={() => setCurrentPage(p => p + 1)}
                       className={`px-2 sm:px-3 py-1 text-xs sm:text-sm rounded ${currentPage === totalPages
-                          ? "bg-gray-300 cursor-not-allowed"
-                          : "bg-green-600 text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500"
+                        ? "bg-gray-300 cursor-not-allowed"
+                        : "bg-green-600 text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500"
                         }`}
                     >
                       Next
@@ -536,7 +548,7 @@ const ProductManagement = () => {
             onClick={() => navigate("/products/add")}
 
             className="fixed bottom-6 right-6 bg-green-700 hover:bg-green-800 text-white 
-                         w-10 h-10 text-2xl font-bold rounded 
+                         w-10 h-10 text-2xl font-bold rounded-full
                          shadow-lg flex items-center justify-center z-50"
           >
             +
@@ -545,13 +557,24 @@ const ProductManagement = () => {
       </div>
 
 
-      {/* ================= DELETE CONFIRM MODAL ================= */}
+      {/* CHANGE 3 & 4: DELETE CONFIRM MODAL - Removed Cancel button, added close icon */}
       {deleteProductId !== null && (
         <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-[999] p-4">
           <div className="bg-white rounded-xl dark:bg-gray-800 w-full max-w-96 overflow-hidden">
-            <h3 className="text-base sm:text-lg text-white text-center bg-green-700 h-10 flex items-center justify-center font-semibold">
-              {isBulkDelete ? "Delete Selected Products" : "Confirm Delete"}
-            </h3>
+            <div className="bg-green-700 h-12 flex items-center justify-between px-4">
+              <h3 className="text-base sm:text-lg text-white font-semibold">
+                {isBulkDelete ? "Delete Selected Products" : "Confirm Delete"}
+              </h3>
+              <button
+                onClick={() => {
+                  setDeleteProductId(null);
+                  setIsBulkDelete(false);
+                }}
+                className="text-white hover:text-gray-200 text-2xl font-bold"
+              >
+                ×
+              </button>
+            </div>
             <div className="p-4">
               <p className="mb-4 text-sm sm:text-base">
                 {isBulkDelete
@@ -559,19 +582,9 @@ const ProductManagement = () => {
                   : "Are you sure you want to delete this product?"}
               </p>
 
-              <div className="flex justify-end gap-2">
+              <div className="flex justify-end">
                 <button
-                  className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
-                  onClick={() => {
-                    setDeleteProductId(null);
-                    setIsBulkDelete(false);
-                  }}
-                >
-                  Cancel
-                </button>
-
-                <button
-                  className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                  className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500 transition"
                   onClick={confirmProductDelete}
                 >
                   Delete
@@ -586,17 +599,16 @@ const ProductManagement = () => {
         <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-[1000] p-4">
           <div className="bg-white w-full max-w-[600px] max-h-[80vh] rounded-lg overflow-hidden overflow-y-auto dark:bg-gray-800">
 
-            {/* Modal Header */}
-            <div className="flex justify-center items-center bg-green-700 relative sticky top-0">
-              <h3 className="text-base sm:text-lg text-white text-center bg-green-700 h-12 flex items-center justify-center font-semibold">
+            {/* Modal Header with close icon */}
+            <div className="flex justify-between items-center bg-green-700 px-4 py-3 sticky top-0">
+              <h3 className="text-base sm:text-lg text-white font-semibold">
                 Manage Product Images
               </h3>
-              {/* Close Button */}
               <button
                 onClick={() => setShowImageModal(false)}
-                className="absolute right-3 text-sm sm:text-base text-white bg-red-500 hover:bg-red-600 rounded-full w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-green-500"
+                className="text-white hover:text-gray-200 text-2xl font-bold focus:outline-none"
               >
-                ✕
+                ×
               </button>
             </div>
             <div className="p-3 sm:p-4">
@@ -629,7 +641,7 @@ const ProductManagement = () => {
                         </button>
 
                         <img
-                          src={`http://56.152.66.148.host.secureserver.net:7000/api/getimage/${img.ImageUrl}`}
+                          src={httpGetImageUrl(img.ImageUrl)}
                           className="h-16 sm:h-20 w-full object-cover"
                         />
 
@@ -697,8 +709,8 @@ const ProductManagement = () => {
                   disabled={newImages.length === 0}
                   onClick={saveNewImages}
                   className={`w-full sm:w-50 py-2 rounded text-white font-medium text-sm focus:outline-none focus:ring-2 focus:ring-green-500 ${newImages.length === 0
-                      ? "bg-gray-300 cursor-not-allowed"
-                      : "bg-blue-500 hover:bg-blue-600"
+                    ? "bg-gray-300 cursor-not-allowed"
+                    : "bg-blue-500 hover:bg-blue-600"
                     }`}
                 >
                   Submit
@@ -709,31 +721,32 @@ const ProductManagement = () => {
         </div>
       )}
 
-      {/* ================= IMAGE DELETE CONFIRM MODAL ================= */}
+      {/* CHANGE 3 & 4: IMAGE DELETE CONFIRM MODAL - Removed Cancel button, added close icon */}
       {deleteImageId !== null && (
         <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-[1100] p-4">
           <div className="bg-white rounded-xl text-center w-full max-w-96 overflow-hidden">
-            <h3 className="text-base sm:text-lg text-white text-center bg-green-700 h-10 flex items-center justify-center font-semibold">
-              Delete Image
-            </h3>
+            <div className="bg-green-700 h-12 flex items-center justify-between px-4">
+              <h3 className="text-base sm:text-lg text-white font-semibold">
+                Delete Image
+              </h3>
+              <button
+                onClick={() => {
+                  setDeleteImageId(null);
+                  setDeleteImageProductId(null);
+                }}
+                className="text-white hover:text-gray-200 text-2xl font-bold"
+              >
+                ×
+              </button>
+            </div>
             <div className="p-4">
               <p className="mb-4 text-sm sm:text-base">
                 Are you sure you want to delete this image?
               </p>
 
-              <div className="flex justify-end gap-2">
+              <div className="flex justify-end">
                 <button
-                  className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
-                  onClick={() => {
-                    setDeleteImageId(null);
-                    setDeleteImageProductId(null);
-                  }}
-                >
-                  Cancel
-                </button>
-
-                <button
-                  className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                  className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500 transition"
                   onClick={async () => {
                     try {
                       await apiDeleteProductImage(deleteImageId);

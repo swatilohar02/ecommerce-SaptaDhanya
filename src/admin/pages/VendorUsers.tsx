@@ -49,7 +49,11 @@ const VendorUsers = () => {
       setLoading(true);
       const storeRes = await httpGet("/stores");
       const stores = storeRes?.data?.data || [];
-      const storeId = stores.length > 0 ? stores[0].StoreID.toString() : "3";
+      const storeId = stores?.[0]?.StoreID?.toString();
+
+if (!storeId) {
+  throw new Error("Store not found");
+}
       setCurrentStoreId(storeId);
 
       if (vendorId) {
@@ -70,10 +74,28 @@ const VendorUsers = () => {
         httpGet("/role")
       ]);
       // Only ID 4 and 5
-      const filteredTypes = (typeRes?.data?.data || []).filter((t: any) => t.UserTypeID === 4 || t.UserTypeID === 5);
-      // Only ID 18 and 19
-      const filteredRoles = (roleRes?.data?.data || []).filter((r: any) => r.RoleID === 18 || r.RoleID === 19);
+const types = typeRes?.data?.data || [];
 
+const vendorType = types.find(
+  (t: any) => t.UserType?.toLowerCase().trim() === "vendor"
+);
+
+const deliveryType = types.find(
+  (t: any) => t.UserType?.toLowerCase().trim() === "delivery user"
+);
+
+const filteredTypes = [vendorType, deliveryType].filter(Boolean);
+     const rolesData = roleRes?.data?.data || [];
+
+const vendorRole = rolesData.find(
+  (r: any) => r.RoleName?.toLowerCase().trim() === "vendor"
+);
+
+const deliveryRole = rolesData.find(
+  (r: any) => r.RoleName?.toLowerCase().trim() === "delivery person"
+);
+
+const filteredRoles = [vendorRole, deliveryRole].filter(Boolean);
       setUserTypes(filteredTypes);
       setRoles(filteredRoles);
     } catch (e) {
@@ -195,10 +217,26 @@ const VendorUsers = () => {
   const totalPages = Math.ceil(filteredUsers.length / itemsPerPage);
 
   const getAvailableRoles = () => {
-    if (formData.UserTypeID === "4") return roles.filter(r => r.RoleID === 18);
-    if (formData.UserTypeID === "5") return roles.filter(r => r.RoleID === 19);
-    return [];
-  };
+  const selectedType = userTypes.find(
+    (t) => t.UserTypeID.toString() === formData.UserTypeID
+  );
+
+  if (!selectedType) return [];
+
+  if (selectedType.UserType.toLowerCase().includes("vendor")) {
+    return roles.filter(r =>
+      r.RoleName?.toLowerCase().includes("vendor")
+    );
+  }
+
+  if (selectedType.UserType.toLowerCase().includes("delivery")) {
+    return roles.filter(r =>
+      r.RoleName?.toLowerCase().includes("delivery")
+    );
+  }
+
+  return [];
+};
 
   return (
     <div className="flex h-screen overflow-hidden">

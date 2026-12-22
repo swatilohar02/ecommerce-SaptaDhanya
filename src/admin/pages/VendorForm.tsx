@@ -127,7 +127,23 @@ const VendorForm: React.FC<VendorFormProps> = ({ mode }) => {
     setLoading(true);
     try {
       const now = formatMySQLDate();
-      await httpGet("/userType");
+      const [rolesRes, typeRes] = await Promise.all([
+        httpGet("/role"),
+        httpGet("/userType")
+      ]);
+      // Extract Vendor RoleID
+      const roles = rolesRes?.data?.data || [];
+      const vendorRole = roles.find((r: any) => r.RoleName.trim() === "Vendor");
+      const roleId = vendorRole?.RoleID;
+
+      // Extract Vendor UserTypeID
+      const types = typeRes?.data?.data || [];
+      const vendorType = types.find((t: any) => t.UserType.trim() === "Vendor");
+      const userTypeId = vendorType?.UserTypeID;
+
+      if (!roleId || !userTypeId) {
+        throw new Error("Vendor Role or UserType not found");
+      }
       const vendorPayload = {
         StoreID: Number(vendorData.StoreID),
         VendorName: vendorData.VendorName,
@@ -152,7 +168,7 @@ const VendorForm: React.FC<VendorFormProps> = ({ mode }) => {
       const newVendorId = vendorRes?.data?.insertId || vendorRes?.data?.data?.insertId || vendorRes?.data?.data?.VendorInfoID || 25;
       if (!newVendorId) throw new Error("Vendor ID Missing");
       const userPayload = {
-        UserTypeID: 4,
+        UserTypeID: userTypeId,
         StoreID: Number(vendorData.StoreID),
         FullName: userData.FullName,
         MobileNumber: Number(userData.MobileNumber),
@@ -172,7 +188,7 @@ const VendorForm: React.FC<VendorFormProps> = ({ mode }) => {
       if (!newUserId) throw new Error("User ID Missing");
       const rolePayload = {
         UserId: newUserId,
-        RoleId: "18",
+        RoleId: String(roleId),
         CreatedBy: userId,
         UpdatedBy: userId,
         IsDeleted: 0,

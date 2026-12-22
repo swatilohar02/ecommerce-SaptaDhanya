@@ -194,26 +194,44 @@ const OrderStatusAndRoleMap = () => {
 
         <main className="grow bg-gray-50 dark:bg-gray-900">
           <div className="px-6 sm:px-6 lg:px-8 py-4 w-full max-w-9xl mx-auto">
-            <div className="flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 px-6 py-4">
-              <h1 className="text-xl md:text-2xl text-white dark:text-gray-100 font-bold">
+            {/* CHANGE 1: Added rounded-t-xl for header border radius */}
+            <div className="sticky top-16 z-30 
+                bg- dark:before:bg-gray-900/90 
+                before:backdrop-blur-md before:-z-10
+                flex flex-col sm:flex-row sm:justify-between 
+                sm:items-center gap-4 px-6 py-4 bg-green-700 rounded-t-xl">
+                            <h1 className="text-xl md:text-2xl text-white font-bold">
                 Order Status Role Mapping
               </h1>
 
-              <input
-                placeholder="🔍 Search status"
-                value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-                className="border rounded px-3 py-2 w-60 h-9
-                 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
-              />
+              {/* CHANGE 2: Search box with search icon inside */}
+              <div className="relative">
+                <input
+                  placeholder=""
+                  value={searchTerm}
+                  onChange={e => setSearchTerm(e.target.value)}
+                  className="border rounded-lg px-3 py-2 pl-9 w-55 h-9
+                   dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100
+                   focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                />
+                <svg
+                  className="absolute left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </div>
             </div>
 
-            <div className="bg-white dark:bg-gray-800 shadow-xs rounded-xl p-5 mt-4">
+            {/* CHANGE 1: Card - changed rounded-xl to rounded-b-xl */}
+            <div className="bg-white dark:bg-gray-800 shadow-xs rounded-b-xl p-5 mt-4">
               <table className="table-auto w-full">
                 <thead className="text-xs font-semibold uppercase text-gray-600 dark:text-gray-500 bg-gray-200 dark:bg-gray-700/50">
                   <tr>
                     <th className="p-3 text-center">#</th>
-
                     <th className="p-3 text-left">Order Status</th>
                     <th className="p-3 text-center">Actions</th>
                   </tr>
@@ -225,7 +243,6 @@ const OrderStatusAndRoleMap = () => {
                       <td className="p-2 text-center">
                         {(currentPage - 1) * itemsPerPage + index + 1}
                       </td>
-
                       <td className="p-3">{status.OrderStatusName}</td>
                       <td className="text-center">
                         <button
@@ -253,8 +270,8 @@ const OrderStatusAndRoleMap = () => {
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPage(p => p - 1)}
                   className={`px-3 py-1 rounded ${currentPage === 1
-                      ? "bg-gray-300 cursor-not-allowed"
-                      : "bg-green-600 text-white hover:bg-green-700"
+                    ? "bg-gray-300 cursor-not-allowed"
+                    : "bg-green-600 text-white hover:bg-green-700"
                     }`}
                 >
                   Prev
@@ -264,8 +281,8 @@ const OrderStatusAndRoleMap = () => {
                   disabled={currentPage === totalPages}
                   onClick={() => setCurrentPage(p => p + 1)}
                   className={`px-3 py-1 rounded ${currentPage === totalPages
-                      ? "bg-gray-300 cursor-not-allowed"
-                      : "bg-green-600 text-white hover:bg-green-700"
+                    ? "bg-gray-300 cursor-not-allowed"
+                    : "bg-green-600 text-white hover:bg-green-700"
                     }`}
                 >
                   Next
@@ -276,12 +293,21 @@ const OrderStatusAndRoleMap = () => {
         </main>
       </div>
 
-      {/* ---------------- MODAL ---------------- */}
+      {/* CHANGE 3 & 4: MODAL - Removed Cancel button, added close icon, updated input styles */}
       {isModalOpen && selectedOrderStatus && (
         <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-[1000]">
-          <div className="w-[440px]  rounded-2xl bg-white shadow-xl overflow-hidden">
-            <h3 className="text-lg text-white text-center bg-green-700 h-10 flex items-center justify-center font-semibold">
-              Role Access Mapping</h3>
+          <div className="w-[440px] rounded-2xl bg-white shadow-xl overflow-hidden">
+            <div className="bg-green-700 h-12 flex items-center justify-between px-4">
+              <h3 className="text-lg text-white font-semibold">
+                Role Access Mapping
+              </h3>
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="text-white hover:text-gray-200 text-2xl font-bold"
+              >
+                ×
+              </button>
+            </div>
             <div className="p-4">
               {roles.map(role => (
                 <div
@@ -301,22 +327,16 @@ const OrderStatusAndRoleMap = () => {
                         );
                       }
                     }}
+                    className="rounded focus:ring-green-500"
                   />
                 </div>
               ))}
 
-              <div className="flex justify-end gap-2 mt-4">
-                <button
-                  onClick={() => setIsModalOpen(false)}
-                  className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded"
-                >
-                  Cancel
-                </button>
-
+              <div className="flex justify-end mt-4">
                 <button
                   onClick={handleSaveMapping}
                   disabled={saving}
-                  className="bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded font-semibold"
+                  className="bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded-lg font-semibold transition"
                 >
                   Save
                 </button>

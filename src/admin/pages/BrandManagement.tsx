@@ -178,8 +178,9 @@ const BrandManagement = () => {
 
         <main className="grow bg-gray-50 dark:bg-gray-900">
           <div className="px-6 sm:px-6 lg:px-8 py-4 w-full max-w-9xl mx-auto">
-            <div className="flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 px-6 py-4">
-              <h1 className="text-xl md:text-2xl text-white dark:text-gray-100 font-bold">
+           <div className="sticky top-0 z-40 flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 px-6 py-4 rounded-t-xl">
+
+              <h1 className="text-xl md:text-2xl text-white font-bold">
                 Brand Management
               </h1>
 
@@ -196,14 +197,27 @@ const BrandManagement = () => {
                   </button>
                 )}
 
-                <input
-                  type="text"
-                  placeholder="🔍 Search brand"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="border rounded px-3 py-2 w-60 h-9
-                             dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
-                />
+                {/* CHANGE 2: Search box with search icon inside */}
+                <div className="relative">
+                  <input
+                    type="text"
+                    // placeholder="Search..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="border rounded-lg px-3 py-2 pl-9 w-full sm:w-60 h-9 text-sm
+                         dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100
+                         focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                  />
+                  <svg
+                    className="absolute left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                </div>
               </div>
 
               {/* Floating Add Button - Only show if user has Add permission */}
@@ -211,7 +225,7 @@ const BrandManagement = () => {
                 <button
                   onClick={() => openModal()}
                   className="fixed bottom-6 right-6 bg-green-700 hover:bg-green-800 text-white
-                             w-10 h-10 text-2xl font-bold rounded
+                             w-10 h-10 text-2xl font-bold rounded-full
                              shadow-lg flex items-center justify-center z-50"
                 >
                   +
@@ -220,8 +234,8 @@ const BrandManagement = () => {
             </div>
           </div>
 
-          {/* Card */}
-          <div className="bg-white dark:bg-gray-800 shadow-xs rounded-xl p-5 ml-8 mr-8 mb-6">
+          {/* CHANGE 1: Card - changed rounded-xl to rounded-b-xl */}
+          <div className="bg-white dark:bg-gray-800 shadow-xs rounded-b-xl p-5 ml-8 mr-8 mb-6">
             {/* Table */}
             <div className="overflow-x-auto">
               <table className="table-auto w-full">
@@ -253,13 +267,13 @@ const BrandManagement = () => {
                     <th className="p-2 whitespace-nowrap">
                       <div className="font-semibold text-center">Actions</div>
                     </th>
-                  </tr>
+                   </tr>
                 </thead>
 
                 <tbody className="text-sm divide-y divide-gray-100 dark:divide-gray-700/60">
                   {loading ? (
                     <tr>
-                      <td colSpan={4} className="p-3 text-center"></td>
+                      <td colSpan={4} className="p-3 text-center">Loading...</td>
                     </tr>
                   ) : filteredBrands.length === 0 ? (
                     <tr>
@@ -325,71 +339,79 @@ const BrandManagement = () => {
               </table>
             </div>
 
-            {/* Add / Edit Modal */}
+            {/* CHANGE 3 & 4: Add/Edit Modal - Removed Cancel button, added close icon, updated input styles */}
             {isModalOpen && (
               <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-[1000]">
-                <div className="bg-white dark:bg-gray-800 rounded-xl w-96 p-4">
-                  <h3 className="text-lg text-white text-center bg-green-700 h-8 font-semibold mb-4 dark:border-gray-600 dark:text-gray-100">
-                    {currentBrand ? "Edit Brand" : "Add Brand"}
-                  </h3>
-
-                  <label className="block mb-2 text-gray-700 dark:text-gray-400">
-                    Brand Name
-                  </label>
-                  <input
-                    className="w-full border rounded px-3 py-2 mb-4 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
-                    value={brandName}
-                    onChange={(e) => setBrandName(e.target.value)}
-                  />
-
-                  <label className="block mb-2 text-gray-700 dark:text-gray-400">
-                    Description
-                  </label>
-                  <textarea
-                    className="w-full border rounded px-3 py-2 mb-4 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                  />
-
-                  <div className="flex justify-end gap-2">
+                <div className="bg-white dark:bg-gray-800 rounded-xl w-96 overflow-hidden">
+                  <div className="bg-green-700 h-12 flex items-center justify-between px-4">
+                    <h3 className="text-lg text-white font-semibold">
+                      {currentBrand ? "Edit Brand" : "Add Brand"}
+                    </h3>
                     <button
-                      className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded"
                       onClick={closeModal}
+                      className="text-white hover:text-gray-200 text-2xl font-bold"
                     >
-                      Cancel
+                      ×
                     </button>
-                    <button
-                      className="bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded"
-                      onClick={handleSave}
-                    >
-                      Save
-                    </button>
+                  </div>
+                  <div className="p-4">
+                    <label className="block mb-2 text-gray-700 dark:text-gray-400">
+                      Brand Name
+                    </label>
+                    <input
+                      className="w-full border rounded-lg px-3 py-2 mb-4 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                      value={brandName}
+                      onChange={(e) => setBrandName(e.target.value)}
+                    />
+
+                    <label className="block mb-2 text-gray-700 dark:text-gray-400">
+                      Description
+                    </label>
+                    <textarea
+                      className="w-full border rounded-lg px-3 py-2 mb-4 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      rows={3}
+                    />
+
+                    <div className="flex justify-end">
+                      <button
+                        className="bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded-lg transition"
+                        onClick={handleSave}
+                      >
+                        Save
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Delete Confirmation */}
+            {/* CHANGE 3 & 4: Delete Confirmation Modal - Removed Cancel button, added close icon */}
             {deleteBrandId && (
               <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-[1000]">
-                <div className="bg-white dark:bg-gray-800 rounded-xl w-96 p-4">
-                  <h3 className="text-lg text-white text-center bg-green-700 h-8 font-semibold mb-4">
-                    Confirm Delete
-                  </h3>
-                  <p className="mb-4">Are you sure ?</p>
-                  <div className="flex justify-end gap-2">
+                <div className="bg-white dark:bg-gray-800 rounded-xl w-96 overflow-hidden">
+                  <div className="bg-green-700 h-12 flex items-center justify-between px-4">
+                    <h3 className="text-lg text-white font-semibold">
+                      Confirm Delete
+                    </h3>
                     <button
-                      className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded"
                       onClick={() => setDeleteBrandId(null)}
+                      className="text-white hover:text-gray-200 text-2xl font-bold"
                     >
-                      Cancel
+                      ×
                     </button>
-                    <button
-                      className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded"
-                      onClick={confirmDelete}
-                    >
-                      Delete
-                    </button>
+                  </div>
+                  <div className="p-4">
+                    <p className="mb-4">Are you sure ?</p>
+                    <div className="flex justify-end">
+                      <button
+                        className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition"
+                        onClick={confirmDelete}
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -414,8 +436,8 @@ const BrandManagement = () => {
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPage(p => p - 1)}
                   className={`px-3 py-1 rounded ${currentPage === 1
-                      ? "bg-gray-300 cursor-not-allowed"
-                      : "bg-green-600 text-white hover:bg-green-700"
+                    ? "bg-gray-300 cursor-not-allowed"
+                    : "bg-green-600 text-white hover:bg-green-700"
                     }`}
                 >
                   Prev
@@ -425,8 +447,8 @@ const BrandManagement = () => {
                   disabled={currentPage === totalPages}
                   onClick={() => setCurrentPage(p => p + 1)}
                   className={`px-3 py-1 rounded ${currentPage === totalPages
-                      ? "bg-gray-300 cursor-not-allowed"
-                      : "bg-green-600 text-white hover:bg-green-700"
+                    ? "bg-gray-300 cursor-not-allowed"
+                    : "bg-green-600 text-white hover:bg-green-700"
                     }`}
                 >
                   Next

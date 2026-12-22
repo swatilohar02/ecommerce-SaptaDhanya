@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Sidebar from "../../partials/Sidebar";
 import Header from "../../partials/Header";
-import { httpGet, httpPost } from "../../services/http.service";
+import { httpGet, httpPost, API_BASE_URL_Image } from "../../services/http.service";
 // import { useAuth } from "../../context/AuthContext"; // adjust path if needed
 /* ================= TYPES ================= */
 
@@ -154,18 +154,27 @@ const OrderDetails = () => {
     try {
       if (orderDetails[transactionId]) return;
 
+      const order = orders.find(o => o.TransactionID === transactionId);
+
+      if (!order) {
+        console.error("Order not found");
+        return;
+      }
+
       const res = await httpGet(
-        `/admin/gettransactionsdetailwithassigneusers/${transactionId}/${storeId} `//storeid
+        `/admin/gettransactionsdetailwithassigneusers/${transactionId}/${order.StoreID}`
       );
 
       setOrderDetails(prev => ({
         ...prev,
-        [transactionId]: res.data.data
+        [transactionId]: res.data.data || []
       }));
+
     } catch (err) {
       console.error("Failed to fetch order details", err);
     }
   };
+
 
 
   const fetchAssignUsers = async (
@@ -228,6 +237,8 @@ const OrderDetails = () => {
       const statusObj = orderStatuses.find(
         s => s.OrderStatusID === newStatusId
       );
+      const isCompleted =
+        statusObj?.OrderStaus?.toLowerCase() === "delivered";
       if (!product.TransactionDetailsID) {
         alert("TransactionDetailsID missing ❌");
         return;
@@ -241,7 +252,7 @@ const OrderDetails = () => {
         TransactionDetailsID: Number(product.TransactionDetailsID),
         DeliveryStatus: statusObj?.OrderStaus?.trim(),
         AssignTo: Number(assignTo),
-        IsCompleted: newStatusId === 3 ? 1 : 0,
+        IsCompleted: isCompleted ? 1 : 0,
         IsDeleted: 0,
       };
       await httpPost("/deliverystatus", payload);
@@ -289,7 +300,7 @@ const OrderDetails = () => {
       setLoading(true);
 
       const res = await httpGet(
-        `/admin/gettransactionsdetailwithassigneusers/${order.TransactionID}/1`
+        `/admin/gettransactionsdetailwithassigneusers/${order.TransactionID}/${order.StoreID}`
       );
 
       setOrderDetails(prev => ({
@@ -335,7 +346,7 @@ const OrderDetails = () => {
 
 
         const res = await httpGet(
-          `/admin/gettransactionsdetailwithassigneusers/${transactionId}/1`//storeid
+          `/admin/gettransactionsdetailwithassigneusers/${transactionId}/${storeId}`//storeid
         );
 
         const products = res.data.data || [];
@@ -346,6 +357,11 @@ const OrderDetails = () => {
             s => s.OrderStatusID === selectedStatus
           );
 
+
+          const isCompleted =
+            statusObj?.OrderStaus?.toLowerCase() === "delivered";
+
+
           const payload = {
             UserID: Number(bulkAssignUser),
             OldDeliveryStatusID: Number(product.OrderStatusID),
@@ -353,7 +369,7 @@ const OrderDetails = () => {
             TransactionDetailsID: Number(product.TransactionDetailsID),
             DeliveryStatus: statusObj?.OrderStaus?.trim(),
             AssignTo: Number(bulkAssignUser),
-            IsCompleted: selectedStatus === 3 ? 1 : 0,
+            IsCompleted: isCompleted ? 1 : 0,
             IsDeleted: 0,
           };
 
@@ -473,14 +489,16 @@ const OrderDetails = () => {
 
         <main className="grow bg-gray-50 dark:bg-gray-900">
           <div className="px-3 sm:px-6 lg:px-8 py-4 w-full max-w-9xl mx-auto">
-            <div className="flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-3 sm:gap-4 px-4 sm:px-6 py-4 mb-2">
-              <h1 className="text-lg sm:text-xl md:text-2xl text-white dark:text-gray-100 font-bold">Order Details</h1>
+            <div className="sticky top-0 z-20 flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 mb-4 px-6 py-4">
+            <h1 className="text-xl md:text-2xl text-white font-bold">
+                Order Details
+                </h1>
 
               <input
                 placeholder="🔍 Search Order"
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
-                className="border rounded px-3 py-2 w-full sm:w-60 h-9 text-sm
+                className="border rounded px-3 py-2 w-full sm:w-55 h-9 text-sm
                  dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
               />
             </div>
@@ -873,14 +891,14 @@ const OrderDetails = () => {
                                 <div className="w-16 h-16 rounded-full overflow-hidden bg-gray-200 flex items-center justify-center">
 
                                   <img
-                                    src={`http://56.152.66.148.host.secureserver.net:7000/api/getimage/${p.ProfileUrl}`}
-                                    alt={p.ProductName}
+                                    src={p?.ProfileUrl ? `${API_BASE_URL_Image}${p.ProfileUrl}` : "/placeholder.png"}
+                                    alt="product"
+                                    onError={(e) => {
+                                      (e.target as HTMLImageElement).src = "/placeholder.png";
+                                    }}
                                     className="w-full h-full object-cover"
-                                  // onError={(e) => {
-                                  //   (e.target as HTMLImageElement).src =
-                                  //     "https://via.placeholder.com/100";
-                                  // }}
                                   />
+
                                 </div>
                                 <div>
                                   <h3 className="font-semibold">{p.ProductName}</h3>

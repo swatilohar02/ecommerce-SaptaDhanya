@@ -24,9 +24,9 @@ const PincodeManagement = () => {
   const [popupMessage, setPopupMessage] = useState("");
   const user = JSON.parse(localStorage.getItem("user") || "{}");
 
-const pincodeId = Number(localStorage.getItem("pincodeId") || user?.pincodeId || 0);
-const storeId = Number(localStorage.getItem("storeId") || 0);
-const userId = Number(user?.userId || 0);
+  const pincodeId = Number(localStorage.getItem("pincodeId") || user?.pincodeId || 0);
+  const storeId = Number(localStorage.getItem("storeId") || 0);
+  const userId = Number(user?.userId || 0);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
   const [formData, setFormData] = useState({
@@ -87,7 +87,7 @@ const userId = Number(user?.userId || 0);
         await httpPost("/pincode", payload);
         showPopup("Pincode created successfully");
       }
-      await fetchPincodes(); 
+      await fetchPincodes();
       setIsModalOpen(false);
       setEditingItem(null);
       fetchPincodes();
@@ -101,7 +101,7 @@ const userId = Number(user?.userId || 0);
     try {
       await httpDelete(`/pincode/${deleteId}`);
       showPopup("Deleted successfully");
-      await fetchPincodes(); 
+      await fetchPincodes();
       setDeleteId(null);
       fetchPincodes();
     } catch (err: any) {
@@ -150,25 +150,38 @@ const userId = Number(user?.userId || 0);
           <div className="px-4 sm:px-6 lg:px-8 py-4 w-full max-w-9xl mx-auto">
 
             {/* STICKY HEADER */}
+            {/* CHANGE 1: Added rounded-t-xl for header border radius */}
             <div className="sticky top-16 z-30 before:absolute before:inset-0 before:backdrop-blur-md before:bg-white/90 dark:before:bg-gray-900/90 before:-z-10">
-              <div className="flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 px-6 py-4 shadow-lg">
+              <div className="flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 px-6 py-4 shadow-lg rounded-t-xl">
                 <h1 className="text-xl md:text-2xl text-white dark:text-gray-100 font-bold">
                   Pincode Management
                 </h1>
                 <div className="flex items-center gap-3">
-                  <input
-                    type="text"
-                    placeholder="🔍 Search"
-                    className="border rounded-lg px-3 py-2 w-full sm:w-60 h-9 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 outline-none focus:ring-2 focus:ring-green-400"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                  />
+                  {/* CHANGE 2: Search box with search icon inside */}
+                  <div className="relative">
+                    <input
+                      type="text"
+                      placeholder=""
+                      className="border rounded-lg px-3 py-2 pl-9 w-full sm:w-60 h-9 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                    />
+                    <svg
+                      className="absolute left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* TABLE SECTION */}
-            <div className="bg-white dark:bg-gray-800 shadow-sm rounded-xl p-5 mt-6">
+            {/* CHANGE 1: Card - changed rounded-xl to rounded-b-xl */}
+            <div className="bg-white dark:bg-gray-800 shadow-sm rounded-b-xl p-5 mt-6">
               <div className="overflow-x-auto">
                 <table className="table-auto w-full">
                   <thead className="text-xs font-semibold uppercase text-gray-600 dark:text-gray-500 bg-gray-100 dark:bg-gray-700/50">
@@ -238,26 +251,34 @@ const userId = Number(user?.userId || 0);
           <button
             onClick={() => openModal()}
             className="fixed bottom-6 right-6 bg-green-700 hover:bg-green-800 text-white 
-                         w-10 h-10 text-2xl font-bold rounded
+                         w-10 h-10 text-2xl font-bold rounded-full
                          shadow-lg flex items-center justify-center z-50"
           >
             +
           </button>
         </main>
 
-        {/* MODAL */}
+        {/* CHANGE 3 & 4: MODAL - Removed Cancel button, added close icon, updated input styles */}
         {isModalOpen && (
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex justify-center items-center z-[1000] p-4">
             <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl border dark:border-gray-700">
-              <h3 className="text-sm uppercase tracking-widest text-white text-center bg-green-700 py-3 font-bold">
-                {editingItem ? "Update Pincode" : "Create Pincode"}
-              </h3>
+              <div className="bg-green-700 py-3 flex justify-between items-center px-4">
+                <h3 className="text-sm uppercase tracking-widest text-white font-bold">
+                  {editingItem ? "Update Pincode" : "Create Pincode"}
+                </h3>
+                <button
+                  onClick={() => setIsModalOpen(false)}
+                  className="text-white hover:text-gray-200 text-2xl font-bold"
+                >
+                  ×
+                </button>
+              </div>
               <div className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
                 <div>
                   <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Pincode</label>
                   <input
                     type="number"
-                    className="w-full border rounded-lg px-3 py-2 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 outline-none focus:border-green-500"
+                    className="w-full border rounded-lg px-3 py-2 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
                     placeholder="e.g. 400001"
                     value={formData.Pincode}
                     onChange={(e) => setFormData({ ...formData, Pincode: e.target.value })}
@@ -266,7 +287,7 @@ const userId = Number(user?.userId || 0);
                 <div>
                   <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Area / Village / Sector</label>
                   <input
-                    className="w-full border rounded-lg px-3 py-2 dark:bg-gray-700 dark:border-gray-600 dark:text-white outline-none focus:border-green-500"
+                    className="w-full border rounded-lg px-3 py-2 dark:bg-gray-700 dark:border-gray-600 dark:text-white outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
                     placeholder="Area Details"
                     value={formData.AreaStreetSectorVillage}
                     onChange={(e) => setFormData({ ...formData, AreaStreetSectorVillage: e.target.value })}
@@ -275,37 +296,43 @@ const userId = Number(user?.userId || 0);
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Town/City</label>
-                    <input className="w-full border rounded-lg px-3 py-2 dark:bg-gray-700 dark:border-gray-600 dark:text-white outline-none focus:border-green-500" placeholder="City" value={formData.TownCity} onChange={(e) => setFormData({ ...formData, TownCity: e.target.value })} />
+                    <input className="w-full border rounded-lg px-3 py-2 dark:bg-gray-700 dark:border-gray-600 dark:text-white outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" placeholder="City" value={formData.TownCity} onChange={(e) => setFormData({ ...formData, TownCity: e.target.value })} />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-gray-500 uppercase mb-1">State</label>
-                    <input className="w-full border rounded-lg px-3 py-2 dark:bg-gray-700 dark:border-gray-600 dark:text-white outline-none focus:border-green-500" placeholder="State" value={formData.State} onChange={(e) => setFormData({ ...formData, State: e.target.value })} />
+                    <input className="w-full border rounded-lg px-3 py-2 dark:bg-gray-700 dark:border-gray-600 dark:text-white outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" placeholder="State" value={formData.State} onChange={(e) => setFormData({ ...formData, State: e.target.value })} />
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Description</label>
-                  <textarea className="w-full border rounded-lg px-3 py-2 dark:bg-gray-700 dark:border-gray-600 dark:text-white outline-none focus:border-green-500 h-20 resize-none" placeholder="Additional info..." value={formData.Description} onChange={(e) => setFormData({ ...formData, Description: e.target.value })} />
+                  <textarea className="w-full border rounded-lg px-3 py-2 dark:bg-gray-700 dark:border-gray-600 dark:text-white outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent h-20 resize-none" placeholder="Additional info..." value={formData.Description} onChange={(e) => setFormData({ ...formData, Description: e.target.value })} />
                 </div>
 
-                <div className="flex gap-3 mt-6">
-                  <button onClick={() => setIsModalOpen(false)} className="flex-1 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 font-bold py-2 rounded-lg hover:bg-gray-200 transition">Cancel</button>
-                  <button onClick={handleSave} className="flex-1 bg-green-700 text-white font-bold py-2 rounded-lg hover:bg-green-800 transition shadow-lg">Save Changes</button>
+                <div className="mt-6">
+                  <button onClick={handleSave} className="w-full bg-green-700 text-white font-bold py-2 rounded-lg hover:bg-green-800 transition shadow-lg">Save Changes</button>
                 </div>
               </div>
             </div>
           </div>
         )}
 
-        {/* DELETE CONFIRMATION */}
+        {/* CHANGE 3 & 4: DELETE CONFIRMATION MODAL - Removed Cancel button, added close icon */}
         {deleteId && (
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex justify-center items-center z-[1100] p-4">
-            <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-xs overflow-hidden shadow-2xl border dark:border-gray-700">
-              <h3 className="text-sm text-white text-center bg-red-600 py-2 font-bold uppercase tracking-widest">Confirm Delete</h3>
+          <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-[1000]">
+            <div className="bg-white dark:bg-gray-800 rounded-xl w-96 overflow-hidden">
+              <div className="bg-green-700 h-12 flex items-center justify-between px-4">
+                <h3 className="text-lg text-white font-semibold">Confirm Delete</h3>
+                <button
+                  onClick={() => setDeleteId(null)}
+                  className="text-white hover:text-gray-200 text-2xl font-bold"
+                >
+                  ×
+                </button>
+              </div>
               <div className="p-6 text-center">
-                <p className="text-gray-600 dark:text-gray-300 text-sm mb-6">Are you sure you want to remove this pincode entry? This action cannot be undone.</p>
-                <div className="flex gap-3">
-                  <button onClick={() => setDeleteId(null)} className="flex-1 bg-gray-100 dark:bg-gray-700 text-gray-500 py-2 rounded-lg font-bold">No</button>
-                  <button onClick={handleDelete} className="flex-1 bg-red-600 text-white py-2 rounded-lg font-bold hover:bg-red-700 shadow-lg">Yes, Delete</button>
+                <p className="text-gray-600 dark:text-gray-300 text-sm mb-6">Are you sure you want to delete this pincode?</p>
+                <div className="flex justify-end">
+                  <button onClick={handleDelete} className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition">Delete</button>
                 </div>
               </div>
             </div>

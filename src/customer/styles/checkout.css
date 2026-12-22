@@ -21,7 +21,7 @@
 .address-box {
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 15px;
   padding: 16px 14px;
   border: 1px solid transparent;
@@ -41,6 +41,11 @@
   background: #f5f5f5;
 }
 
+.address-box.unavailable-address {
+  opacity: 0.8;
+  background: #fafafa;
+}
+
 .address-content {
   flex: 1;
   font-size: 15px;
@@ -57,6 +62,7 @@
 .address-icons .icon {
   font-size: 16px;
   cursor: pointer;
+  z-index: 2;
 }
 
 .address-icons .icon:hover {
@@ -72,12 +78,14 @@
   padding: 3px 8px;
   font-size: 12px;
   border-radius: 12px;
+  z-index: 2;
 }
 
 .add-address {
   color: #769fca;
   margin-top: 50px;
   cursor: pointer;
+  font-weight: 500;
 }
 
 .add-address:hover {
@@ -86,8 +94,8 @@
 
 .payment-options-container {
   display: flex;
-  flex-direction: row;
-  gap: 30px;
+  flex-direction: column;
+  gap: 15px;
   margin: 20px 0;
   flex-wrap: wrap;
 }
@@ -129,14 +137,16 @@
   font-size: 18px;
   border-radius: 10px;
   cursor: pointer;
+  transition: all 0.3s ease;
 }
 
-.proceed-btn:hover {
-  background: #163d33;
-  color: #f5f5f5;
+.proceed-btn:hover:not(:disabled) {
+  background: #1e4f42;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(22, 61, 51, 0.3);
 }
 
-.proceed-btn.disabled {
+.proceed-btn:disabled {
   background: #cccccc;
   cursor: not-allowed;
   opacity: 0.7;
@@ -170,6 +180,87 @@
   margin-bottom: 20px;
   color: #666;
   font-size: 14px;
+}
+
+/* Selected pincode info */
+.selected-pincode-info {
+  background-color: #e8f4fd;
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  color: #0a4b7a;
+  border-left: 4px solid #163d33;
+}
+
+.selected-pincode-info strong {
+  color: #163d33;
+  font-weight: 600;
+}
+
+/* Loading message */
+.loading-message {
+  padding: 30px;
+  text-align: center;
+  background: #f8f9fa;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  color: #666;
+  font-size: 14px;
+}
+
+/* Address phone number */
+.address-phone {
+  color: #666;
+  font-size: 14px;
+  margin: 4px 0 2px 0;
+}
+
+/* Address line */
+.address-line {
+  color: #333;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Delivery available message - exactly like mobile app */
+.delivery-available {
+  color: #10b981;
+  font-size: 13px;
+  margin-top: 8px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Delivery not available message - exactly like mobile app */
+.delivery-not-available {
+  margin-top: 8px;
+  padding: 8px 12px;
+  background-color: #fee2e2;
+  border-radius: 6px;
+  border-left: 3px solid #dc2626;
+}
+
+.delivery-not-available div:first-child {
+  font-size: 13px;
+  font-weight: 600;
+  color: #dc2626;
+  margin-bottom: 4px;
+}
+
+.not-available-subtext {
+  font-size: 12px;
+  color: #991b1b;
+  opacity: 0.9;
+  line-height: 1.4;
+}
+
+/* Radio button positioning */
+.address-radio {
+  margin-top: 4px;
+  flex-shrink: 0;
 }
 
 /* Responsive styles */
@@ -217,6 +308,10 @@
   .address-content { 
     font-size: 13px; 
   }
+  .address-phone,
+  .address-line {
+    font-size: 13px;
+  }
   .address-icons { 
     top: 6px; 
     right: 8px; 
@@ -237,6 +332,13 @@
   .proceed-btn { 
     font-size: 16px; 
     padding: 12px; 
+  }
+  .delivery-available,
+  .delivery-not-available div:first-child {
+    font-size: 12px;
+  }
+  .not-available-subtext {
+    font-size: 11px;
   }
 }
 

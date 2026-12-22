@@ -15,7 +15,7 @@ const ProductDetail = () => {
   const user = JSON.parse(localStorage.getItem("user") || "null");
   const userId = user?.userId || null;
 
-  const { cartItems, addToCart } = useCart();
+  const { cartItems, addToCart, updateQuantity } = useCart();
   const { isWishlisted, toggleWishlist } = useWishlist();
 
   const [product, setProduct] = useState<any>(null);
@@ -28,6 +28,18 @@ const ProductDetail = () => {
   // Local state for quantity and price
   const [localQuantity, setLocalQuantity] = useState(1);
   const [localPrice, setLocalPrice] = useState(0);
+
+  // Find if product is in cart and get its quantity
+  const cartItem = cartItems.find(
+    (item: any) => item.StoreProductID === product?.StoreProductID
+  );
+  const isInCart = !!cartItem;
+  
+  // Use cart quantity if product is in cart, otherwise use local quantity
+  const displayQuantity = isInCart ? cartItem.Quantity : localQuantity;
+  const displayPrice = isInCart 
+    ? Number(product?.CalculatedAmount) * cartItem.Quantity 
+    : localPrice;
 
   /* ================= HELPERS ================= */
   const formatDate = (dateString: string) => {
@@ -79,7 +91,7 @@ const ProductDetail = () => {
     const fetchReviews = async () => {
       try {
         setReviewsLoading(true);
-        const res = await httpGet(`/reviews/product/${product.ProductID}/0`);
+        const res = await httpGet(`/reviews/getreviewbyproductuserid/${product.ProductID}/${userId || 0}`);
         setReviews(Array.isArray(res.data?.data) ? res.data.data : []);
       } catch (err) {
         console.error("Review fetch error:", err);
@@ -90,12 +102,7 @@ const ProductDetail = () => {
     };
 
     fetchReviews();
-  }, [product?.ProductID]);
-
-  /* ================= CHECK CART STATUS ================= */
-  const isInCart = cartItems.some(
-    (item: any) => item.StoreProductID === product?.StoreProductID
-  );
+  }, [product?.ProductID, userId]);
 
   /* ================= OPEN LOGIN MODAL ================= */
   const openLoginModal = (productData = null) => {
@@ -107,17 +114,30 @@ const ProductDetail = () => {
 
   /* ================= QUANTITY HANDLERS ================= */
   const handleIncrement = () => {
-    setLocalQuantity(prev => prev + 1);
-    if (product) {
-      setLocalPrice(prev => Number(product.CalculatedAmount) * (localQuantity + 1));
+    if (isInCart) {
+      // If product is in cart, update cart quantity
+      updateQuantity(cartItem, "add");
+    } else {
+      // Otherwise update local state
+      setLocalQuantity(prev => prev + 1);
+      if (product) {
+        setLocalPrice(prev => Number(product.CalculatedAmount) * (localQuantity + 1));
+      }
     }
   };
 
   const handleDecrement = () => {
-    if (localQuantity <= 1) return;
-    setLocalQuantity(prev => prev - 1);
-    if (product) {
-      setLocalPrice(prev => Number(product.CalculatedAmount) * (localQuantity - 1));
+    if (isInCart) {
+      // If product is in cart, update cart quantity
+      if (cartItem.Quantity <= 1) return;
+      updateQuantity(cartItem, "minus");
+    } else {
+      // Otherwise update local state
+      if (localQuantity <= 1) return;
+      setLocalQuantity(prev => prev - 1);
+      if (product) {
+        setLocalPrice(prev => Number(product.CalculatedAmount) * (localQuantity - 1));
+      }
     }
   };
 
@@ -129,27 +149,8 @@ const ProductDetail = () => {
 
   /* ================= ADD TO CART ================= */
   const handleAddToCart = async () => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      openLoginModal({
-        product: {
-          StoreID: product.StoreID,
-          StoreProductID: product.StoreProductID,
-          ProductName: product.ProductName,
-          Quantity: localQuantity,
-          Rate: product.Rate,
-          Amount: localPrice,
-          CalculatedAmount: localPrice,
-          ProfileUrl: product.ProfileUrl,
-          CategoryName: product.CategoryName,
-        }
-      });
-      return;
-    }
-
-    for (let i = 0; i < localQuantity; i++) {
-      await addToCart(product);
-    }
+    // Pass the selected quantity directly to addToCart
+    await addToCart(product, localQuantity);
     
     toast.success(`${localQuantity} item(s) added to cart!`);
   };
@@ -163,10 +164,10 @@ const ProductDetail = () => {
           StoreID: product.StoreID,
           StoreProductID: product.StoreProductID,
           ProductName: product.ProductName,
-          Quantity: localQuantity,
+          Quantity: isInCart ? cartItem.Quantity : localQuantity,
           Rate: product.Rate,
-          Amount: localPrice,
-          CalculatedAmount: localPrice,
+          Amount: isInCart ? Number(product.CalculatedAmount) * cartItem.Quantity : localPrice,
+          CalculatedAmount: isInCart ? Number(product.CalculatedAmount) * cartItem.Quantity : localPrice,
           ProfileUrl: product.ProfileUrl,
           CategoryName: product.CategoryName,
         }
@@ -179,9 +180,9 @@ const ProductDetail = () => {
         isBuyNow: true,
         product: {
           ...product,
-          Quantity: localQuantity,
-          Amount: localPrice,
-          CalculatedAmount: localPrice
+          Quantity: isInCart ? cartItem.Quantity : localQuantity,
+          Amount: isInCart ? Number(product.CalculatedAmount) * cartItem.Quantity : localPrice,
+          CalculatedAmount: isInCart ? Number(product.CalculatedAmount) * cartItem.Quantity : localPrice
         },
       },
     });
@@ -247,7 +248,7 @@ const ProductDetail = () => {
   
   // Calculate savings amount
   const savingsPerUnit = product ? Number(product.Rate) - Number(product.CalculatedAmount) : 0;
-  const totalSavings = savingsPerUnit * localQuantity;
+  const totalSavings = savingsPerUnit * (isInCart ? cartItem.Quantity : localQuantity);
   
   // Calculate GST breakdown - ONLY if GST exists
   const gstRate = (product?.Cgst || 0) + (product?.Sgst || 0);
@@ -257,10 +258,10 @@ const ProductDetail = () => {
   let gstAmount = 0;
   
   if (hasGst && product) {
-    const mrpTotal = Number(product.Rate || 0) * localQuantity;
+    const mrpTotal = Number(product.Rate || 0) * (isInCart ? cartItem.Quantity : localQuantity);
     const discountAmount = (mrpTotal * discountPercentage) / 100;
     priceAfterDiscount = mrpTotal - discountAmount;
-    gstAmount = localPrice - priceAfterDiscount;
+    gstAmount = displayPrice - priceAfterDiscount;
   }
 
   if (!product) return <p className="spd-error-text">Product not found</p>;
@@ -341,7 +342,7 @@ const ProductDetail = () => {
           
           <div className="spd-meta-info">
             <span className="spd-unit-badge">
-              {product.Quantity} {product.Unit}
+              {product.SubProduct} {product.Unit}
             </span>
             <span className="spd-brand-info">
               <i className="fas fa-tag"></i>
@@ -356,10 +357,10 @@ const ProductDetail = () => {
           {/* ===== PRICING SECTION WITH CONDITIONAL GST BREAKDOWN ===== */}
           <div className="spd-pricing-section">
             <div className="spd-price-row">
-              <span className="spd-current-price">₹{localPrice}</span>
+              <span className="spd-current-price">₹{displayPrice}</span>
               {Number(product.Rate) > Number(product.CalculatedAmount) && (
                 <>
-                  <span className="spd-old-price">₹{Number(product.Rate) * localQuantity}</span>
+                  <span className="spd-old-price">₹{Number(product.Rate) * (isInCart ? cartItem.Quantity : localQuantity)}</span>
                   <span className="spd-save-badge">{discountPercentage}% OFF</span>
                 </>
               )}
@@ -391,9 +392,9 @@ const ProductDetail = () => {
                 type="button"
                 className="spd-qty-btn"
                 onClick={handleDecrement}
-                disabled={localQuantity <= 1}
+                disabled={isInCart ? cartItem.Quantity <= 1 : localQuantity <= 1}
               > − </button>
-              <span className="spd-qty-value">{localQuantity}</span>
+              <span className="spd-qty-value">{displayQuantity}</span>
               <button 
                 type="button"
                 className="spd-qty-btn"

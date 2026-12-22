@@ -16,6 +16,8 @@ const Checkout = () => {
   const [pincodes, setPincodes] = useState([]);
   const [showWarning, setShowWarning] = useState(false);
   const [warningMessage, setWarningMessage] = useState("");
+  const [selectedPincode, setSelectedPincode] = useState(null);
+  const [dataLoaded, setDataLoaded] = useState(false);
   const { state } = useLocation();
   
   // Handle both scenarios - cart items or single product
@@ -29,62 +31,34 @@ const Checkout = () => {
       ? (state?.product ? [state.product] : [])
       : [];
 
-  console.log("📍 Checkout - isBuyNow:", isBuyNow);
-  console.log(" Products for Checkout:", checkoutItems);
-
   const fetchPincodes = async () => {
-    const res = await httpGet("/pincode");
-    setPincodes(res.data?.data || []);
+    try {
+      const res = await httpGet("/pincode");
+      const pincodeData = res.data?.data || [];
+      setPincodes(pincodeData);
+      
+      // Get selected pincode from localStorage
+      const storedPincode = localStorage.getItem("pincode");
+      
+      if (storedPincode) {
+        setSelectedPincode(storedPincode);
+      }
+      
+      return pincodeData;
+    } catch (error) {
+      console.error("Error fetching pincodes:", error);
+      return [];
+    }
   };
 
   const fetchAddresses = async () => {
-    const res = await httpGet(`/userAddress/getaddressbyuserid/${user.userId}`);
-    const list = res.data?.data || [];
-    const sorted = [...list].sort((a, b) => (b.DefaultAddress || 0) - (a.DefaultAddress || 0));
-    setAddresses(sorted);
-    
-    // Get stored pincode from localStorage
-    const storedPincode = localStorage.getItem("pincode");
-    console.log("📍 Stored pincode from localStorage:", storedPincode);
-    
-    // Find default address first
-    const defaultAddress = sorted.find(addr => addr.DefaultAddress === 1);
-    
-    if (defaultAddress) {
-      // If default address exists, select it
-      console.log("📍 Default address found, selecting it:", defaultAddress);
-      setSelectedAddressId(defaultAddress.UserAddressID);
-    } else {
-      // If no default address, try to find address with matching pincode
-      if (storedPincode && pincodes.length > 0) {
-        // Find pincode ID from the stored pincode value
-        const pincodeEntry = pincodes.find(p => String(p.Pincode) === String(storedPincode));
-        
-        if (pincodeEntry) {
-          console.log("📍 Found pincode entry:", pincodeEntry);
-          // Find address with matching PincodeID
-          const matchingAddress = sorted.find(addr => 
-            String(addr.PincodeID) === String(pincodeEntry.PincodeID)
-          );
-          
-          if (matchingAddress) {
-            console.log("📍 Found address with matching pincode, selecting it:", matchingAddress);
-            setSelectedAddressId(matchingAddress.UserAddressID);
-          } else {
-            // No matching pincode address, select first address if available
-            console.log("📍 No address with matching pincode, selecting first address if available");
-            setSelectedAddressId(sorted.length > 0 ? sorted[0].UserAddressID : null);
-          }
-        } else {
-          // Stored pincode not found in pincodes list, select first address
-          console.log("📍 Stored pincode not found in pincodes list, selecting first address");
-          setSelectedAddressId(sorted.length > 0 ? sorted[0].UserAddressID : null);
-        }
-      } else {
-        // No stored pincode, select first address
-        console.log("📍 No stored pincode, selecting first address");
-        setSelectedAddressId(sorted.length > 0 ? sorted[0].UserAddressID : null);
-      }
+    try {
+      const res = await httpGet(`/userAddress/getaddressbyuserid/${user.userId}`);
+      const list = res.data?.data || [];
+      return list;
+    } catch (error) {
+      console.error("Error fetching addresses:", error);
+      return [];
     }
   };
 
@@ -93,63 +67,119 @@ const Checkout = () => {
     setPaymentModes(res.data?.data || []);
   };
 
+  // Process addresses with availability - Compare actual pincode values
+  const processAddressesWithPincodes = (addressList, pincodeList, selectedPincodeValue) => {
+    if (!addressList || addressList.length === 0) return [];
+    if (!pincodeList || pincodeList.length === 0 || !selectedPincodeValue) {
+      return addressList.map(addr => ({
+        ...addr,
+        isAvailable: true
+      }));
+    }
+
+    const processed = addressList.map(addr => {
+      // Find the pincode entry for this address using PincodeID
+      const pincodeEntry = pincodeList.find(p => String(p.PincodeID) === String(addr.PincodeID));
+      
+      // Get the actual pincode value (e.g., "411028" or "431001")
+      const addressPincode = pincodeEntry ? String(pincodeEntry.Pincode) : null;
+      
+      // Compare the actual pincode values, not the IDs
+      const isAvailable = addressPincode === String(selectedPincodeValue);
+      
+      return {
+        ...addr,
+        addressPincode: addressPincode,
+        isAvailable
+      };
+    });
+    
+    return processed;
+  };
+
+  // Load all data in sequence
   useEffect(() => {
-    // First fetch pincodes, then fetch addresses
-    const initializeData = async () => {
-      await fetchPincodes();
-      await fetchAddresses();
+    const loadAllData = async () => {
+      setDataLoaded(false);
+      
+      // Step 1: Fetch pincodes first
+      const pincodeData = await fetchPincodes();
+      
+      // Step 2: Fetch addresses
+      const addressList = await fetchAddresses();
+      
+      // Step 3: Process addresses with pincodes
+      if (pincodeData.length > 0 && addressList.length > 0) {
+        const processedAddresses = processAddressesWithPincodes(addressList, pincodeData, selectedPincode);
+        
+        // Sort: default addresses first
+        const sorted = [...processedAddresses].sort((a, b) => {
+          if (b.DefaultAddress !== a.DefaultAddress) {
+            return (b.DefaultAddress || 0) - (a.DefaultAddress || 0);
+          }
+          return 0;
+        });
+        
+        setAddresses(sorted);
+        
+        // Select appropriate address
+        const defaultAddress = sorted.find(addr => addr.DefaultAddress === 1);
+        if (defaultAddress && defaultAddress.isAvailable) {
+          setSelectedAddressId(defaultAddress.UserAddressID);
+        } else {
+          const firstAvailable = sorted.find(addr => addr.isAvailable);
+          if (firstAvailable) {
+            setSelectedAddressId(firstAvailable.UserAddressID);
+          } else {
+            setSelectedAddressId(null);
+          }
+        }
+      } else {
+        setAddresses(addressList);
+      }
+      
+      // Step 4: Fetch payment modes
       await fetchPaymentModes();
+      
+      setDataLoaded(true);
     };
     
-    initializeData();
+    loadAllData();
     setShowWarning(false);
-    
-    const handleClickOutside = (e) => {
-      // Don't deselect anything - this was causing the issue
-      // Just hide warning when user starts interacting
-      setShowWarning(false);
-    };
-    
-    document.addEventListener('click', handleClickOutside);
-    return () => document.removeEventListener('click', handleClickOutside);
   }, []);
 
-  // Re-run address selection when pincodes are loaded
+  // Re-process when selectedPincode changes
   useEffect(() => {
-    if (pincodes.length > 0 && addresses.length > 0) {
-      // Get stored pincode from localStorage
-      const storedPincode = localStorage.getItem("pincode");
-      console.log("📍 Re-evaluating address selection with pincodes loaded");
+    if (dataLoaded && pincodes.length > 0 && addresses.length > 0 && selectedPincode) {
+      const reprocessedAddresses = addresses.map(addr => {
+        const pincodeEntry = pincodes.find(p => String(p.PincodeID) === String(addr.PincodeID));
+        const addressPincode = pincodeEntry ? String(pincodeEntry.Pincode) : null;
+        // Compare actual pincode values
+        const isAvailable = addressPincode === String(selectedPincode);
+        
+        return {
+          ...addr,
+          addressPincode,
+          isAvailable
+        };
+      });
       
-      // Find default address first
-      const defaultAddress = addresses.find(addr => addr.DefaultAddress === 1);
+      setAddresses(reprocessedAddresses);
       
-      if (defaultAddress) {
+      // Update selected address
+      const defaultAddress = reprocessedAddresses.find(addr => addr.DefaultAddress === 1);
+      if (defaultAddress && defaultAddress.isAvailable) {
         setSelectedAddressId(defaultAddress.UserAddressID);
       } else {
-        // If no default address, try to find address with matching pincode
-        if (storedPincode) {
-          const pincodeEntry = pincodes.find(p => String(p.Pincode) === String(storedPincode));
-          
-          if (pincodeEntry) {
-            const matchingAddress = addresses.find(addr => 
-              String(addr.PincodeID) === String(pincodeEntry.PincodeID)
-            );
-            
-            if (matchingAddress) {
-              setSelectedAddressId(matchingAddress.UserAddressID);
-            } else {
-              setSelectedAddressId(addresses.length > 0 ? addresses[0].UserAddressID : null);
-            }
-          } else {
-            setSelectedAddressId(addresses.length > 0 ? addresses[0].UserAddressID : null);
-          }
+        const firstAvailable = reprocessedAddresses.find(addr => addr.isAvailable);
+        if (firstAvailable) {
+          setSelectedAddressId(firstAvailable.UserAddressID);
         } else {
-          setSelectedAddressId(addresses.length > 0 ? addresses[0].UserAddressID : null);
+          setSelectedAddressId(null);
         }
       }
     }
-  }, [pincodes, addresses]);
+  }, [selectedPincode, dataLoaded]);
 
   const getPincodeValue = (pincodeID) => {
     const p = pincodes.find(x => String(x.PincodeID) === String(pincodeID));
@@ -166,13 +196,26 @@ const Checkout = () => {
     e.stopPropagation();
     if (!window.confirm("Delete this address?")) return;
     await httpDelete(`/userAddress/${id}`);
-    fetchAddresses();
+    
+    // Refresh addresses
+    const addressList = await fetchAddresses();
+    if (pincodes.length > 0 && selectedPincode) {
+      const processedAddresses = processAddressesWithPincodes(addressList, pincodes, selectedPincode);
+      setAddresses(processedAddresses);
+    } else {
+      setAddresses(addressList);
+    }
   };
 
   const handleAddressRadioClick = (addressId, e) => {
     e.stopPropagation();
-    setSelectedAddressId(addressId);
-    setShowWarning(false);
+    const selectedAddr = addresses.find(a => a.UserAddressID === addressId);
+    
+    // Only allow selection if address is available
+    if (selectedAddr && selectedAddr.isAvailable) {
+      setSelectedAddressId(addressId);
+      setShowWarning(false);
+    }
   };
 
   const handlePaymentRadioClick = (paymentId, e) => {
@@ -181,9 +224,18 @@ const Checkout = () => {
     setShowWarning(false);
   };
 
-  const handleProceedClick = (e) => {
+    const handleProceedClick = (e) => {
     e.preventDefault();
     e.stopPropagation();
+    
+    const selectedAddr = addresses.find(a => a.UserAddressID === selectedAddressId);
+    
+    // Check if selected address is available
+    if (selectedAddr && !selectedAddr.isAvailable) {
+      setWarningMessage("Please select an address that is available for delivery");
+      setShowWarning(true);
+      return;
+    }
     
     const missingAddress = !selectedAddressId;
     const missingPayment = !selectedPayment;
@@ -227,39 +279,77 @@ const Checkout = () => {
     <div className="checkout-container">
       <div className="checkout-card">
         <h2>Your Addresses</h2>
-        {addresses.length === 0 && (
-          <div className="no-address-message">
-            <p>No addresses found. Please add an address to proceed with checkout.</p>
+        {selectedPincode && (
+          <div className="selected-pincode-info">
+            Delivering to pincode: <strong>{selectedPincode}</strong>
           </div>
         )}
-        {addresses.map(addr => (
-          <div
-            key={addr.UserAddressID}
-            className={`address-box ${selectedAddressId === addr.UserAddressID ? "active" : ""}`}
-          >
-            <div className="address-icons">
-              <span className="icon edit-icon" onClick={(e) => handleEdit(addr, e)}>✏️</span>
-              <span className="icon delete-icon" onClick={(e) => handleDelete(addr.UserAddressID, e)}>🗑️</span>
-            </div>
-            <input 
-              type="radio" 
-              name="address"
-              className="address-radio"
-              checked={selectedAddressId === addr.UserAddressID}
-              onChange={() => {}}
-              onClick={(e) => handleAddressRadioClick(addr.UserAddressID, e)}
-            />
-            <div className="address-content">
-              <strong>{addr.FullName}</strong><br />
-              {addr.FlatHouseNoBuilding}, {addr.AreaStreetSectorVillage}<br />
-              {addr.TownCity}, {addr.State} - {getPincodeValue(addr.PincodeID)}
-            </div>
-            {addr.DefaultAddress === 1 && <span className="default-badge">Default</span>}
+        
+        {!dataLoaded ? (
+          <div className="loading-message">
+            <p>Loading your addresses...</p>
           </div>
-        ))}
-        <div className="add-address" onClick={() => { setEditAddress(null); setShowModal(true); }}>
-          + Add New Address
-        </div>
+        ) : (
+          <>
+            {addresses.length === 0 && (
+              <div className="no-address-message">
+                <p>No addresses found. Please add an address to proceed with checkout.</p>
+              </div>
+            )}
+            
+            {addresses.map(addr => (
+              <div
+                key={addr.UserAddressID}
+                className={`address-box ${selectedAddressId === addr.UserAddressID ? "active" : ""} ${!addr.isAvailable ? "unavailable-address" : ""}`}
+                onClick={(e) => handleAddressRadioClick(addr.UserAddressID, e)}
+                style={{ cursor: addr.isAvailable ? 'pointer' : 'not-allowed' }}
+              >
+                <div className="address-icons">
+                  <span className="icon edit-icon" onClick={(e) => handleEdit(addr, e)}>✏️</span>
+                  <span className="icon delete-icon" onClick={(e) => handleDelete(addr.UserAddressID, e)}>🗑️</span>
+                </div>
+                <input 
+                  type="radio" 
+                  name="address"
+                  className="address-radio"
+                  checked={selectedAddressId === addr.UserAddressID}
+                  onChange={() => {}}
+                  onClick={(e) => handleAddressRadioClick(addr.UserAddressID, e)}
+                  disabled={!addr.isAvailable}
+                />
+                <div className="address-content">
+                  <strong>{addr.FullName}</strong>
+                  <div className="address-phone">{addr.MobileNumber}</div>
+                  <div className="address-line">
+                    {addr.FlatHouseNoBuilding}, {addr.AreaStreetSectorVillage}
+                  </div>
+                  <div className="address-line">
+                    {addr.TownCity}, {addr.State} - {getPincodeValue(addr.PincodeID)}
+                  </div>
+                  
+                  {/* Availability Message */}
+                  {addr.isAvailable ? (
+                    <div className="delivery-available">
+                      ✓ Delivery available to this pincode area
+                    </div>
+                  ) : (
+                    <div className="delivery-not-available">
+                      <div>Delivery Not Available</div>
+                      <div className="not-available-subtext">
+                        This address is outside our current delivery service area.
+                      </div>
+                    </div>
+                  )}
+                </div>
+                {addr.DefaultAddress === 1 && <span className="default-badge">Default</span>}
+              </div>
+            ))}
+            
+            <div className="add-address" onClick={() => { setEditAddress(null); setShowModal(true); }}>
+              + Add New Address
+            </div>
+          </>
+        )}
       </div>
 
       <div className="checkout-card">
@@ -290,6 +380,7 @@ const Checkout = () => {
         <button
           className="proceed-btn"
           onClick={handleProceedClick}
+          disabled={!dataLoaded || addresses.filter(a => a.isAvailable).length === 0}
         >
           Proceed
         </button>

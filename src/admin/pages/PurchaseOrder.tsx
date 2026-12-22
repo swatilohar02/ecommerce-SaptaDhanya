@@ -30,7 +30,7 @@ const PurchaseOrderManagement = () => {
   const [searchTerm, setSearchTerm] = useState("");
 
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage] = useState(5);
+  const [itemsPerPage] = useState(10);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<number | null>(null);
@@ -96,21 +96,34 @@ const PurchaseOrderManagement = () => {
           <div className="px-6 sm:px-6 lg:px-8 py-4 w-full max-w-9xl mx-auto">
 
             {/* HEADER UI */}
-            <div className="flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 px-6 py-4">
+            {/* CHANGE 1: Added rounded-t-xl for header border radius */}
+            <div className="sticky top-0 z-20 flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 px-6 py-4 rounded-t-xl">
               <h1 className="text-xl md:text-2xl text-white font-bold">Purchase Management</h1>
               <div className="flex items-center gap-3">
-                <input
-                  type="text"
-                  placeholder="🔍 Search Invoice"
-                  value={searchTerm}
-                  onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-                  className="border rounded px-3 py-2 w-60 h-9 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 outline-none"
-                />
+                {/* CHANGE 2: Search box with search icon inside */}
+                <div className="relative">
+                  <input
+                    type="text"
+                    placeholder=""
+                    value={searchTerm}
+                    onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+                    className="border rounded-lg px-3 py-2 pl-9 w-55 h-9 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 outline-none focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                  />
+                  <svg
+                    className="absolute left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                </div>
               </div>
             </div>
 
-            {/* TABLE UI */}
-            <div className="bg-white dark:bg-gray-800 shadow-xs rounded-xl p-5 mb-7 mt-4">
+            {/* CHANGE 1: Card - changed rounded-xl to rounded-b-xl */}
+            <div className="bg-white dark:bg-gray-800 shadow-xs rounded-b-xl p-5 mb-7 mt-4">
               <div className="overflow-x-auto">
                 <table className="table-auto w-full">
                   <thead className="text-xs font-semibold uppercase text-gray-600 dark:text-gray-500 bg-gray-200 dark:bg-gray-700/50">
@@ -120,28 +133,28 @@ const PurchaseOrderManagement = () => {
                       <th className="p-2 whitespace-nowrap text-left font-semibold">Invoice No</th>
                       <th className="p-2 whitespace-nowrap text-left font-semibold">Total Amount</th>
                       <th className="p-2 whitespace-nowrap text-center font-semibold">Actions</th>
-                    </tr>
+                     </tr>
                   </thead>
                   <tbody className="text-sm divide-y divide-gray-100 dark:divide-gray-700">
                     {loading ? (
-                      <tr><td colSpan={5} className="p-10 text-center text-gray-400">Loading...</td></tr>
+                       <tr><td colSpan={5} className="p-10 text-center text-gray-400">Loading...</td></tr>
                     ) : paginatedOrders.length === 0 ? (
-                      <tr><td colSpan={5} className="p-8 text-center text-gray-400 italic">No orders found</td></tr>
+                       <tr><td colSpan={5} className="p-8 text-center text-gray-400 italic">No orders found</td></tr>
                     ) : (
                       paginatedOrders.map((order, idx) => (
                         <tr key={order.PurchaseID} className="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition">
                           <td className="p-2 text-center text-gray-500">
                             {(currentPage - 1) * itemsPerPage + idx + 1}
-                          </td>
+                           </td>
                           <td className="p-2 text-gray-600 dark:text-gray-400">
                             {(order.OrderDate || "").split(' ')[0]}
-                          </td>
+                           </td>
                           <td className="p-2 font-medium text-gray-800 dark:text-gray-100">
                             {order.InvoiceNo}
-                          </td>
+                           </td>
                           <td className="p-2 font-bold text-green-600">
                             ₹{(order.TotalAmount || 0).toFixed(2)}
-                          </td>
+                           </td>
                           <td className="p-2 whitespace-nowrap text-center">
                             <div className="flex justify-center gap-3">
                               <button
@@ -151,14 +164,13 @@ const PurchaseOrderManagement = () => {
                               >
                                 👁️
                               </button>
-
                             </div>
-                          </td>
-                        </tr>
+                           </td>
+                         </tr>
                       ))
                     )}
                   </tbody>
-                </table>
+                 </table>
               </div>
             </div>
 
@@ -189,13 +201,13 @@ const PurchaseOrderManagement = () => {
           </div>
         </main>
 
-        {/* VIEW DETAILS MODAL */}
+        {/* CHANGE 3 & 4: VIEW DETAILS MODAL - Added close icon in header, removed Cancel button */}
         {viewOrder && (
           <div className="fixed inset-0 bg-black/60 flex justify-center items-center z-[999] p-4 backdrop-blur-sm">
             <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden animate-fadeIn">
               <div className="bg-green-700 p-4 flex justify-between items-center">
                 <h3 className="text-white font-bold text-lg">Purchase Order Details</h3>
-                <button onClick={() => setViewOrder(null)} className="text-white hover:bg-white/20 rounded-full w-8 h-8 flex items-center justify-center transition">✕</button>
+                <button onClick={() => setViewOrder(null)} className="text-white hover:bg-white/20 rounded-full w-8 h-8 flex items-center justify-center text-2xl transition">×</button>
               </div>
               <div className="p-6 grid grid-cols-2 gap-y-4 gap-x-6 text-sm">
                 <div className="col-span-2 bg-gray-50 dark:bg-gray-700/50 p-3 rounded-lg border border-gray-100 dark:border-gray-600">
@@ -239,28 +251,32 @@ const PurchaseOrderManagement = () => {
           </div>
         )}
 
-        {/* DELETE CONFIRMATION MODAL */}
+        {/* CHANGE 3 & 4: DELETE CONFIRMATION MODAL - Removed Cancel button, added close icon */}
         {deleteId !== null && (
           <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-[999]">
-            <div className="bg-white dark:bg-gray-800 rounded-xl w-96 p-6">
-              <h3 className="text-lg font-semibold mb-4 dark:text-white">Confirm Delete</h3>
-              <p className="mb-4 text-gray-600 dark:text-gray-400">
-                Are you sure you want to delete this purchase order? This action cannot be undone.
-              </p>
-              <div className="flex justify-end gap-2">
+            <div className="bg-white dark:bg-gray-800 rounded-xl w-96 overflow-hidden">
+              <div className="bg-green-700 h-12 flex items-center justify-between px-4">
+                <h3 className="text-lg text-white font-semibold">Confirm Delete</h3>
                 <button
-                  className="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600 transition"
                   onClick={() => setDeleteId(null)}
+                  className="text-white hover:text-gray-200 text-2xl font-bold"
                 >
-                  Cancel
+                  ×
                 </button>
-                <button
-                  className="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 transition"
-                  onClick={confirmProductDelete}
-                  disabled={loading}
-                >
-                  {loading ? "Deleting..." : "Delete"}
-                </button>
+              </div>
+              <div className="p-6">
+                <p className="mb-4 text-gray-600 dark:text-gray-400">
+                  Are you sure you want to delete this purchase order? This action cannot be undone.
+                </p>
+                <div className="flex justify-end">
+                  <button
+                    className="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition"
+                    onClick={confirmProductDelete}
+                    disabled={loading}
+                  >
+                    {loading ? "Deleting..." : "Delete"}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -270,7 +286,7 @@ const PurchaseOrderManagement = () => {
         <button
           onClick={() => navigate("/PurchaseOrderForm/add")}
           className="fixed bottom-6 right-6 bg-green-700 hover:bg-green-800 text-white 
-                         w-10 h-10 text-2xl font-bold rounded
+                         w-10 h-10 text-2xl font-bold rounded-full
                          shadow-lg flex items-center justify-center z-50"
         >
           +

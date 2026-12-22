@@ -104,8 +104,8 @@ const DeliveryPartner = () => {
           <div className="px-3 sm:px-6 lg:px-8 py-4 w-full max-w-9xl mx-auto">
 
             {/* HEADER */}
-            <div className="flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 px-4 sm:px-6 py-4 mb-2">
-              <h1 className="text-lg sm:text-xl md:text-2xl text-white dark:text-gray-100 font-bold">
+            <div className="sticky top-0 z-20 flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 mb-4 px-6 py-4">
+            <h1 className="text-xl md:text-2xl text-white font-bold">
                 Delivery Partners
               </h1>
 

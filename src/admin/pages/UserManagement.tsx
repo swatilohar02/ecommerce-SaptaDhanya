@@ -3,7 +3,7 @@
 import React, { useEffect, useState, ChangeEvent } from "react";
 import Sidebar from "../../partials/Sidebar";
 import Header from "../../partials/Header";
-import axios from "axios";
+import { httpGet, httpPost, httpDelete, httpPut } from "../../services/http.service";
 
 /* ================= TYPES ================= */
 interface User {
@@ -14,30 +14,28 @@ interface User {
   mobile?: string;
 }
 
-/* ================= API ================= */
-const GET_USERS_API = "http://56.152.66.148.host.secureserver.net:7000/api/user/getusers";
-const DELETE_USER_API = (id: number) => `http://56.152.66.148.host.secureserver.net:7000/api/user/${id}`;
+
 
 /* ================= ROLE MAP ================= */
-const USER_TYPE_MAP: Record<string, number> = {
-  Admin: 1,
-  User: 2,
-  "Company User": 3,
-  Customers: 4,
-  "Store User": 5,
-  Vendor: 6,
-  "Delivery User": 7,
-};
+// const USER_TYPE_MAP: Record<string, number> = {
+//   Admin: 1,
+//   User: 2,
+//   "Company User": 3,
+//   Customers: 4,
+//   "Store User": 5,
+//   Vendor: 6,
+//   "Delivery User": 7,
+// };
 
-const USER_TYPE_ID_MAP: Record<number, string> = {
-  1: "Admin",
-  2: "User",
-  3: "Company User",
-  4: "Customers",
-  5: "Store User",
-  6: "Vendor",
-  7: "Delivery User",
-};
+// const USER_TYPE_ID_MAP: Record<number, string> = {
+//   1: "Admin",
+//   2: "User",
+//   3: "Company User",
+//   4: "Customers",
+//   5: "Store User",
+//   6: "Vendor",
+//   7: "Delivery User",
+// };
 
 /* ================= COMPONENT ================= */
 const UserManagement: React.FC = () => {
@@ -47,7 +45,7 @@ const UserManagement: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
   const [search, setSearch] = useState<string>("");
-
+  const loggedInUserId = JSON.parse(localStorage.getItem("user") || "{}")?.userId;
   const [showModal, setShowModal] = useState<boolean>(false);
   const [isEdit, setIsEdit] = useState<boolean>(false);
   const [editUserId, setEditUserId] = useState<number | null>(null);
@@ -56,9 +54,16 @@ const UserManagement: React.FC = () => {
 
   const [fullName, setFullName] = useState<string>("");
   const [email, setEmail] = useState<string>("");
-  const [role, setRole] = useState<string>("User");
+  // const [role, setRole] = useState<string>("User");
   const [mobile, setMobile] = useState<string>("");
   const [password, setPassword] = useState<string>("");
+
+  const [userTypes, setUserTypes] = useState<any[]>([]);
+  const [roles, setRoles] = useState<any[]>([]);
+  const [role, setRole] = useState<number | "">("");
+  const [stores, setStores] = useState<any[]>([]);
+  const [selectedRole, setSelectedRole] = useState<string>("");
+  const [selectedStore, setSelectedStore] = useState<string>("");
 
   const [currentPage, setCurrentPage] = useState<number>(1);
   const ITEMS_PER_PAGE = 10;
@@ -72,16 +77,22 @@ const UserManagement: React.FC = () => {
   const fetchUsers = async (): Promise<void> => {
     try {
       setLoading(true);
-      const res = await axios.get(GET_USERS_API, { timeout: 5000 });
+      const res = await httpGet("/user/getusers", { timeout: 5000 });
       const list = res.data?.data || res.data?.users || (Array.isArray(res.data) ? res.data : []);
 
-      const mapped: User[] = list.map((u: any) => ({
-        id: u.UserID,
-        fullName: u.FullName,
-        email: u.EmailID,
-        role: u.UserTypeName || USER_TYPE_ID_MAP[u.UserTypeID] || "User",
-        mobile: u.MobileNumber || "",
-      }));
+      const mapped: User[] = list.map((u: any) => {
+  const matchedType = userTypes.find(
+    (ut) => ut.UserTypeID === u.UserTypeID
+  );
+
+  return {
+    id: u.UserID,
+    fullName: u.FullName,
+    email: u.EmailID,
+    role: matchedType?.UserType || "",  
+    mobile: u.MobileNumber || "",
+  };
+});
 
       setUsers(mapped);
       setFilteredUsers(mapped);
@@ -96,6 +107,25 @@ const UserManagement: React.FC = () => {
     fetchUsers();
   }, []);
 
+  const fetchUserTypes = async () => {
+    try {
+      const res = await httpGet("/userType");
+      setUserTypes(res.data?.data || []);
+    } catch (err) {
+      console.error("UserType fetch error", err);
+    }
+  };
+
+  useEffect(() => {
+    fetchUsers();
+    fetchUserTypes();
+  }, []);
+
+  useEffect(() => {
+  if (userTypes.length > 0) {
+    fetchUsers();  
+  }
+}, [userTypes]);
   /* ================= SEARCH ================= */
   useEffect(() => {
     const v = search.toLowerCase();
@@ -109,6 +139,67 @@ const UserManagement: React.FC = () => {
     setCurrentPage(1);
   }, [search, users]);
 
+  useEffect(() => {
+    const selectedUserType = userTypes.find(
+      (ut) => ut.UserTypeID === role
+    )?.UserType;
+    if (!role) return;
+
+    const fetchDynamicData = async () => {
+      try {
+        // COMPANY USER
+        if (selectedUserType === "Company User") {
+          const rolesRes = await httpGet(
+            "/role/getrolebyrolegroupname/Company%20User"
+          );
+
+          setRoles(rolesRes.data?.data || []);
+          setStores([]);
+        }
+
+        // STORE USER
+        else if (selectedUserType === "Store User") {
+          const storesRes = await httpGet("/stores");
+          setStores(storesRes.data?.data || []);
+
+          const rolesRes = await httpGet(
+            "/role/getrolebyrolegroupname/Store%20User"
+          );
+          setRoles(rolesRes.data?.data || []);
+        }
+
+        // VENDOR
+        else if (selectedUserType === "Vendor") {
+          const storesRes = await httpGet("/stores");
+          setStores(storesRes.data?.data || []);
+
+          // Only one role
+          setRoles([{ RoleID: 6, RoleName: "Vendor" }]);
+        }
+
+        // DELIVERY USER
+        else if (selectedUserType === "Delivery User") {
+          setStores([]);
+          setRoles([{ RoleID: 7, RoleName: "Delivery User" }]);
+        }
+
+        // DEFAULT
+        else {
+          setRoles([]);
+          setStores([]);
+        }
+
+        setSelectedRole("");
+        setSelectedStore("");
+
+      } catch (err) {
+        console.error("Dynamic fetch error", err);
+      }
+    };
+
+    fetchDynamicData();
+  }, [role]);
+
   /* ================= PAGINATION ================= */
   const totalPages = Math.ceil(filteredUsers.length / ITEMS_PER_PAGE);
   const paginatedUsers = filteredUsers.slice(
@@ -117,6 +208,9 @@ const UserManagement: React.FC = () => {
   );
 
   /* ================= SAVE USER ================= */
+  const selectedUserType = userTypes.find(
+    (ut) => ut.UserTypeID === role
+  )?.UserType;
   const handleSaveUser = async (): Promise<void> => {
     try {
       if (!fullName || !email || !role || !mobile) {
@@ -125,28 +219,54 @@ const UserManagement: React.FC = () => {
       }
       setSaving(true);
 
-      const roleKey = Object.keys(USER_TYPE_MAP).find(
-        (k) => k.toLowerCase() === role.toLowerCase()
-      );
+      // const roleKey = Object.keys(USER_TYPE_MAP).find(
+      //   (k) => k.toLowerCase() === role.toLowerCase()
+      // );
 
       const payload: any = {
         FullName: fullName.trim(),
         UserName: mobile.trim(),
         EmailID: email.trim(),
         MobileNumber: mobile.trim(),
-        UserTypeID: USER_TYPE_MAP[roleKey || "User"],
+        UserTypeID: role,
       };
 
       if (editUserId) {
-        payload.UserID = editUserId;
-        await axios.post("http://56.152.66.148.host.secureserver.net:7000/api/user", payload);
+        await httpPut(`/user`, {
+          UserID: editUserId,
+          FullName: fullName.trim(),
+          UserName: mobile.trim(),
+          EmailID: email.trim(),
+          MobileNumber: mobile.trim(),
+          UserTypeID: role,
+          UpdatedBy: loggedInUserId,
+        });
+
         showPopup("User updated successfully");
       } else {
+        // ✅ CREATE USER
         payload.Password = password.trim();
-        await axios.post("http://56.152.66.148.host.secureserver.net:7000/api/user", payload);
+
+        const res = await httpPost("/user", payload);
+        const userId = res.data?.UserID || res.data?.data?.UserID;
+
+        // CREATE ROLE
+        if (selectedRole && userId) {
+          await httpPost("/user/createuserrole", {
+            UserId: userId,
+            RoleId: Number(selectedRole), // ⚠️ convert to number
+            CreatedBy: loggedInUserId,
+            UpdatedBy: loggedInUserId,
+            IsDeleted: 0,
+            IsPrimary: 1,
+          });
+        }
+
         showPopup("User created successfully");
       }
-
+      if (selectedStore) {
+        payload.StoreID = Number(selectedStore);
+      }
       await fetchUsers();
       closeModal();
     } catch (err: any) {
@@ -160,7 +280,7 @@ const UserManagement: React.FC = () => {
   const confirmDelete = async (): Promise<void> => {
     if (deleteId) {
       try {
-        await axios.delete(DELETE_USER_API(deleteId), { timeout: 5000 });
+        await httpDelete(`/user/${deleteId}`, { timeout: 5000 });
         showPopup("User deleted successfully");
         await fetchUsers();
       } catch (err) {
@@ -178,7 +298,8 @@ const UserManagement: React.FC = () => {
     setFullName(user.fullName);
     setEmail(user.email);
     setMobile(user.mobile ?? "");
-    setRole(user.role);
+    const matched = userTypes.find((ut) => ut.UserType === user.role);
+    setRole(matched ? matched.UserTypeID : "");
     setShowModal(true);
   };
 
@@ -332,17 +453,54 @@ const UserManagement: React.FC = () => {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Role</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">User Type</label>
                   <select
                     className="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 focus:ring-2 focus:ring-green-500 outline-none"
                     value={role}
-                    onChange={(e) => setRole(e.target.value)}
-                  >
-                    {Object.keys(USER_TYPE_MAP).map((r) => (
-                      <option key={r} value={r}>{r}</option>
+                    onChange={(e) => setRole(Number(e.target.value))}                  >
+                    {userTypes.map((ut) => (
+                      <option key={ut.UserTypeID} value={ut.UserTypeID}>
+                        {ut.UserType}
+                      </option>
                     ))}
                   </select>
                 </div>
+                {/* STORE DROPDOWN */}
+                {(selectedUserType === "Store User" || selectedUserType === "Vendor") && (
+                  <div>
+                    <label className="block text-sm mb-1">Select Store</label>
+                    <select
+                      className="w-full border rounded px-3 py-2"
+                      value={selectedStore}
+                      onChange={(e) => setSelectedStore(e.target.value)}
+                    >
+                      <option value="">Select Store</option>
+                      {stores.map((s: any) => (
+                        <option key={s.StoreID} value={s.StoreID}>
+                          {s.StoreName}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                {/* ROLE DROPDOWN */}
+                {roles.length > 0 && (
+                  <div>
+                    <label className="block text-sm mb-1">Select Role</label>
+                    <select
+                      className="w-full border rounded px-3 py-2"
+                      value={selectedRole}
+                      onChange={(e) => setSelectedRole(e.target.value)}
+                    >
+                      <option value="">Select Role</option>
+                      {roles.map((r: any) => (
+                        <option key={r.RoleID} value={r.RoleID}>
+                          {r.RoleName}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Mobile</label>
                   <input

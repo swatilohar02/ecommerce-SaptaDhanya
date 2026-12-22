@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+
 import Sidebar from "../../partials/Sidebar";
 import Header from "../../partials/Header";
 import { FaPlus, FaTimes } from "react-icons/fa";
+import { httpGet, httpPost, httpDelete } from "../../services/http.service";
 
-const BASE_URL = "http://56.152.66.148.host.secureserver.net:7000/api";
 
 const VersionManagement: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -23,8 +23,7 @@ const VersionManagement: React.FC = () => {
   // GET API
   const fetchVersions = async () => {
     try {
-      const res = await axios.get(`${BASE_URL}/version`);
-
+      const res = await httpGet("/version");
       if (Array.isArray(res.data)) {
         setVersions(res.data);
       } else if (Array.isArray(res.data.data)) {
@@ -54,11 +53,7 @@ const VersionManagement: React.FC = () => {
         CreatedDate: new Date().toISOString().slice(0, 19).replace("T", " "),
       };
 
-      await axios.post(`${BASE_URL}/version`, payload, {
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
+      await httpPost("/version", payload);
 
       alert("Version Added Successfully");
 
@@ -90,7 +85,7 @@ const VersionManagement: React.FC = () => {
     if (!confirmDelete) return;
 
     try {
-      await axios.delete(`${BASE_URL}/version/${id}`);
+      await httpDelete(`/version/${id}`);
 
       alert("Version Deleted Successfully");
 
@@ -130,86 +125,111 @@ const VersionManagement: React.FC = () => {
 
         <Header sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
 
-        <main>
+        <main className="grow bg-gray-50 dark:bg-gray-900 px-2 sm:px-6 py-4">
 
           <div className="px-6 py-8 w-full max-w-9xl mx-auto">
 
             {/* HEADER */}
-            <div className="bg-green-600 text-white px-6 py-4 rounded flex justify-between items-center">
+            {/* CHANGE 1: Added rounded-t-xl for header border radius */}
+            <div className="sticky top-0 z-20 flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 px-6 py-4 rounded-t-xl">
 
-              <h1 className="text-xl font-bold">Version Management</h1>
+              <h1 className="text-xl md:text-2xl text-white font-bold">
+                Version Management
+              </h1>
 
-              <input
-                type="text"
-                placeholder="Search Version"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="px-3 py-2 rounded text-black dark:bg-gray-700 dark:text-white"
-              />
+              {/* CHANGE 2: Search box with search icon inside */}
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder=""
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="border rounded-lg px-3 py-2 pl-9 w-full sm:w-60 h-9
+                  dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100
+                  focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                />
+                <svg
+                  className="absolute left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </div>
+
+              {/* Floating Add Button */}
+              <button
+                onClick={() => setShowModal(true)}
+                className="fixed bottom-6 right-6 bg-green-700 hover:bg-green-800 text-white 
+                w-10 h-10 text-2xl font-bold rounded-full
+                shadow-lg flex items-center justify-center z-50"
+              >
+                +
+              </button>
+
             </div>
 
-            {/* TABLE */}
-            <div className="bg-white dark:bg-gray-800 shadow rounded-lg p-6 mt-6">
+            {/* CHANGE 1: Card - changed rounded-xl to rounded-b-xl */}
+            <div className="bg-white dark:bg-gray-800 shadow-xs rounded-b-xl p-5 mt-6">
 
-              <table className="w-full">
+              <div className="overflow-x-auto">
 
-                <thead>
-                  <tr className="bg-gray-100 dark:bg-gray-700 text-left dark:text-gray-200">
-                    <th className="p-3">#</th>
-                    <th className="p-3">Version</th>
-                    <th className="p-3">Name</th>
-                    <th className="p-3">Description</th>
-                    <th className="p-3 text-center">Actions</th>
-                  </tr>
-                </thead>
+                <table className="table-auto w-full">
 
-                <tbody>
-
-                  {currentVersions.map((v: any, index: number) => (
-
-                    <tr
-                      key={index}
-                      className="border-b dark:border-gray-700 dark:text-gray-200"
-                    >
-
-                      <td className="p-3">
-                        {indexOfFirstItem + index + 1}
-                      </td>
-
-                      <td className="p-3">
-                        {v.Major}.{v.Minor}.{v.Build}
-                      </td>
-
-                      <td className="p-3">{v.Name}</td>
-
-                      <td className="p-3">{v.Description}</td>
-
-                      <td className="p-3 text-center">
-
-                        <button
-                          onClick={() => handleDeleteVersion(v.VersionID)}
-                          className="text-red-500"
-                        >
-                          🗑️
-                        </button>
-
-                      </td>
-
+                  <thead className="text-xs font-semibold uppercase text-gray-600 dark:text-gray-500 bg-gray-200 dark:bg-gray-700/50">
+                    <tr>
+                      <th className="p-3 text-center">#</th>
+                      <th className="p-2 text-left">Version</th>
+                      <th className="p-2 text-left">Name</th>
+                      <th className="p-2 text-left">Description</th>
+                      <th className="p-2 text-center">Actions</th>
                     </tr>
+                  </thead>
 
-                  ))}
+                  <tbody className="text-sm divide-y divide-gray-100 dark:divide-gray-700/60">
 
-                </tbody>
+                    {currentVersions.map((v: any, index: number) => (
 
-              </table>
+                      <tr key={v.VersionID}>
 
+                        <td className="p-2 text-center">
+                          {indexOfFirstItem + index + 1}
+                        </td>
 
+                        <td className="p-2">
+                          {v.Major}.{v.Minor}.{v.Build}
+                        </td>
+
+                        <td className="p-2">{v.Name}</td>
+
+                        <td className="p-2 truncate max-w-xs">
+                          {v.Description}
+                        </td>
+
+                        <td className="p-2 text-center">
+                          <button
+                            onClick={() => handleDeleteVersion(v.VersionID)}
+                            className="text-gray-500 hover:text-red-600 transition transform hover:scale-110"
+                          >
+                            🗑️
+                          </button>
+                        </td>
+
+                      </tr>
+
+                    ))}
+
+                  </tbody>
+                </table>
+              </div>
             </div>
             {/* PAGINATION */}
-            {totalPages >= 1 && (
+            {totalPages > 1 && (
 
               <div className="flex justify-between items-center px-3 pb-5 mt-4">
 
@@ -223,8 +243,8 @@ const VersionManagement: React.FC = () => {
                     disabled={currentPage === 1}
                     onClick={() => setCurrentPage((p) => p - 1)}
                     className={`px-4 py-1 rounded ${currentPage === 1
-                        ? "bg-gray-300 cursor-not-allowed"
-                        : "bg-green-600 text-white hover:bg-green-700"
+                      ? "bg-gray-300 cursor-not-allowed"
+                      : "bg-green-600 text-white hover:bg-green-700"
                       }`}
                   >
                     Prev
@@ -234,8 +254,8 @@ const VersionManagement: React.FC = () => {
                     disabled={currentPage === totalPages}
                     onClick={() => setCurrentPage((p) => p + 1)}
                     className={`px-4 py-1 rounded ${currentPage === totalPages
-                        ? "bg-gray-300 cursor-not-allowed"
-                        : "bg-green-600 text-white hover:bg-green-700"
+                      ? "bg-gray-300 cursor-not-allowed"
+                      : "bg-green-600 text-white hover:bg-green-700"
                       }`}
                   >
                     Next
@@ -251,38 +271,24 @@ const VersionManagement: React.FC = () => {
 
         </main>
 
-        {/* FLOATING BUTTON */}
-        <button
-          onClick={() => setShowModal(true)}
-          className="fixed bottom-8 right-8 bg-green-600 text-white p-4 rounded-full shadow-lg"
-        >
-          <FaPlus />
-        </button>
-
-        {/* MODAL */}
+        {/* CHANGE 3 & 4: MODAL - Removed Cancel button, added close icon, updated input styles */}
         {showModal && (
-
-          <div className="fixed inset-0 flex justify-center items-center bg-black/40">
-
-            <div className="bg-white dark:bg-gray-800 rounded-lg w-[600px] shadow-lg overflow-hidden">
-
-              {/* HEADER */}
-              <div className="bg-green-600 text-white px-6 py-3 flex justify-between items-center">
-
-                <h2 className="text-lg font-semibold">Add Version</h2>
-
-                <FaTimes
-                  className="cursor-pointer"
+          <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-[1000]">
+            <div className="bg-white dark:bg-gray-800 rounded-xl w-full max-w-md mx-4 overflow-hidden">
+              <div className="bg-green-700 h-12 flex items-center justify-between px-4">
+                <h3 className="text-lg text-white font-semibold">
+                  Add Version
+                </h3>
+                <button
                   onClick={() => setShowModal(false)}
-                />
-
+                  className="text-white hover:text-gray-200 text-2xl font-bold"
+                >
+                  ×
+                </button>
               </div>
 
-              {/* BODY */}
-              <div className="p-6">
-
-                <div className="grid grid-cols-2 gap-4">
-
+              <div className="p-4">
+                <div className="grid grid-cols-2 gap-3">
                   <input
                     type="number"
                     placeholder="Major"
@@ -290,7 +296,7 @@ const VersionManagement: React.FC = () => {
                     onChange={(e) =>
                       setFormData({ ...formData, Major: e.target.value })
                     }
-                    className="border p-2 rounded dark:bg-gray-700 dark:text-white"
+                    className="border rounded-lg px-3 py-2 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
                   />
 
                   <input
@@ -300,7 +306,7 @@ const VersionManagement: React.FC = () => {
                     onChange={(e) =>
                       setFormData({ ...formData, Minor: e.target.value })
                     }
-                    className="border p-2 rounded dark:bg-gray-700 dark:text-white"
+                    className="border rounded-lg px-3 py-2 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
                   />
 
                   <input
@@ -310,7 +316,7 @@ const VersionManagement: React.FC = () => {
                     onChange={(e) =>
                       setFormData({ ...formData, Build: e.target.value })
                     }
-                    className="border p-2 rounded dark:bg-gray-700 dark:text-white"
+                    className="border rounded-lg px-3 py-2 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
                   />
 
                   <input
@@ -320,37 +326,31 @@ const VersionManagement: React.FC = () => {
                     onChange={(e) =>
                       setFormData({ ...formData, Name: e.target.value })
                     }
-                    className="border p-2 rounded dark:bg-gray-700 dark:text-white"
+                    className="border rounded-lg px-3 py-2 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
                   />
-
-                  <input
-                    type="text"
-                    placeholder="Description"
-                    value={formData.Description}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        Description: e.target.value,
-                      })
-                    }
-                    className="border p-2 rounded col-span-2 dark:bg-gray-700 dark:text-white"
-                  />
-
                 </div>
 
-                <button
-                  onClick={addVersion}
-                  className="mt-6 bg-green-600 text-white px-5 py-2 rounded hover:bg-green-700"
-                >
-                  Save Version
-                </button>
+                <input
+                  type="text"
+                  placeholder="Description"
+                  value={formData.Description}
+                  onChange={(e) =>
+                    setFormData({ ...formData, Description: e.target.value })
+                  }
+                  className="w-full border rounded-lg px-3 py-2 mt-3 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                />
 
+                <div className="flex justify-end mt-4">
+                  <button
+                    onClick={addVersion}
+                    className="bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded-lg transition"
+                  >
+                    Save
+                  </button>
+                </div>
               </div>
-
             </div>
-
           </div>
-
         )}
 
       </div>

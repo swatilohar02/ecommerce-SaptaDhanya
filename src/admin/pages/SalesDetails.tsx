@@ -1,10 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import axios from "axios";
 import Sidebar from "../../partials/Sidebar";
 import Header from "../../partials/Header";
- 
-const BASE_URL = "http://56.152.66.148.host.secureserver.net:9000/api";
+import { httpGet } from "../../services/http.service";
  
 const SalesDetails: React.FC = () => {
   const location = useLocation();
@@ -28,39 +26,40 @@ const SalesDetails: React.FC = () => {
   }, [type]);
  
   const fetchDetails = async () => {
-    setLoading(true);
-    try {
-      let apiUrl = "";
- 
-      if (type === "CATEGORY") {
-        apiUrl = `${BASE_URL}/report/categoryAnalysis/1?startDate=${startDate}&endDate=${endDate}`;
-      } else if (type === "BRAND") {
-        apiUrl = `${BASE_URL}/report/brandAnalysis/1?startDate=${startDate}&endDate=${endDate}`;
-      } else if (type === "CUSTOMER") {
-        apiUrl = `${BASE_URL}/report/customerSalesByDate/1?startDate=${startDate}&endDate=${endDate}`;
-      } else if (type === "REVENUE") {
-        apiUrl = `${BASE_URL}/report/categoryProductSales/1?categoryId=16&startDate=${startDate}&endDate=${endDate}`;
-      }
- 
-      const res = await axios.get(apiUrl);
-      let responseData = res.data?.data || res.data;
- 
-      if (Array.isArray(responseData)) {
-        setData(responseData);
-      } else if (responseData && typeof responseData === "object") {
-        setData([responseData]);
-      } else {
-        setData([]);
-      }
- 
-      setCurrentPage(1);
-    } catch (err) {
-      console.error(err);
-      setData([]);
-    } finally {
-      setLoading(false);
+  setLoading(true);
+  try {
+    let apiUrl = "";
+
+    if (type === "CATEGORY") {
+      apiUrl = `/report/categoryAnalysis/1?startDate=${startDate}&endDate=${endDate}`;
+    } else if (type === "BRAND") {
+      apiUrl = `/report/brandAnalysis/1?startDate=${startDate}&endDate=${endDate}`;
+    } else if (type === "CUSTOMER") {
+      apiUrl = `/report/customerSalesByDate/1?startDate=${startDate}&endDate=${endDate}`;
+    } else if (type === "REVENUE") {
+      apiUrl = `/report/categoryProductSales/1?categoryId=16&startDate=${startDate}&endDate=${endDate}`;
     }
-  };
+
+    const res = await httpGet(apiUrl);
+
+    let responseData = res?.data?.data || res?.data || [];
+
+    if (Array.isArray(responseData)) {
+      setData(responseData);
+    } else if (responseData && typeof responseData === "object") {
+      setData([responseData]);
+    } else {
+      setData([]);
+    }
+
+    setCurrentPage(1);
+  } catch (err) {
+    console.error(err);
+    setData([]);
+  } finally {
+    setLoading(false);
+  }
+};
  
   // Pagination logic
   const indexOfLastRow = currentPage * rowsPerPage;
@@ -76,7 +75,7 @@ const SalesDetails: React.FC = () => {
         {/* Header NOT changed */}
         <Header sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
  
-        <div className="bg-green-600 mx-6 mt-6 rounded-lg px-6 py-4 flex justify-between">
+        <div className="bg-green-600 mx-6 mt-6  px-6 py-4 flex justify-between">
           <h2 className="text-white text-xl font-semibold">
             {title} Details
           </h2>
@@ -95,8 +94,8 @@ const SalesDetails: React.FC = () => {
           ) : (
             <>
               <div className="overflow-x-auto bg-white dark:bg-gray-900 rounded-lg shadow">
-                <table className="w-full border dark:border-gray-700">
-                  <thead className="bg-gray-100 dark:bg-gray-800">
+                 <table className="table-auto w-full text-xs sm:text-sm">
+                    <thead className="text-[10px] sm:text-xs font-semibold uppercase text-gray-600 dark:text-gray-500 bg-gray-200 dark:bg-gray-700/50">
                     <tr>
                       {data.length > 0 &&
                         Object.keys(data[0]).map((key) => (
@@ -110,7 +109,7 @@ const SalesDetails: React.FC = () => {
                     </tr>
                   </thead>
  
-                  <tbody>
+                  <tbody className="text-xs sm:text-sm divide-y divide-gray-100 dark:divide-gray-700/60">
                     {currentRows.length > 0 ? (
                       currentRows.map((row, i) => (
                         <tr key={i} className="hover:bg-gray-50 dark:hover:bg-gray-800">
@@ -146,48 +145,38 @@ const SalesDetails: React.FC = () => {
               </div>
  
               {/* Professional Pagination */}
-              <div className="flex justify-between items-center mt-4">
-                <div className="text-sm">
-                  Showing{" "}
-                  {data.length === 0 ? 0 : indexOfFirstRow + 1} to{" "}
-                  {indexOfLastRow > data.length
-                    ? data.length
-                    : indexOfLastRow}{" "}
-                  of {data.length} entries
-                </div>
- 
-                <div className="flex items-center gap-1">
-                  <button
-                    disabled={currentPage === 1}
-                    onClick={() => setCurrentPage(currentPage - 1)}
-                    className="px-3 py-1 border dark:border-gray-600 rounded disabled:opacity-40"
-                  >
-                    ‹
-                  </button>
- 
-                  {[...Array(totalPages)].map((_, index) => (
+              {totalPages > 1 && (
+
+                <div className="flex flex-col sm:flex-row justify-between items-center gap-3 px-4 sm:px-6 pb-6 mt-4">
+                  <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">
+                    Page {currentPage} of {totalPages}
+                  </span>
+
+                  <div className="flex gap-2">
                     <button
-                      key={index}
-                      onClick={() => setCurrentPage(index + 1)}
-                      className={`px-3 py-1 rounded border dark:border-gray-600 ${
-                        currentPage === index + 1
-                          ? "bg-green-600 text-white"
-                          : "bg-white dark:bg-gray-800"
-                      }`}
+                      disabled={currentPage === 1}
+                      onClick={() => setCurrentPage(p => p - 1)}
+                      className={`px-2 sm:px-3 py-1 text-xs sm:text-sm rounded ${currentPage === 1
+                        ? "bg-gray-300 cursor-not-allowed"
+                        : "bg-green-600 text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500"
+                        }`}
                     >
-                      {index + 1}
+                      Prev
                     </button>
-                  ))}
- 
-                  <button
-                    disabled={currentPage === totalPages || totalPages === 0}
-                    onClick={() => setCurrentPage(currentPage + 1)}
-                    className="px-3 py-1 border dark:border-gray-600 rounded disabled:opacity-40"
-                  >
-                    ›
-                  </button>
+
+                    <button
+                      disabled={currentPage === totalPages}
+                      onClick={() => setCurrentPage(p => p + 1)}
+                      className={`px-2 sm:px-3 py-1 text-xs sm:text-sm rounded ${currentPage === totalPages
+                        ? "bg-gray-300 cursor-not-allowed"
+                        : "bg-green-600 text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500"
+                        }`}
+                    >
+                      Next
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
             </>
           )}
  

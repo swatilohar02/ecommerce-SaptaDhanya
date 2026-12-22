@@ -66,24 +66,39 @@ const VendorManagement = () => {
           <div className="px-6 sm:px-6 lg:px-8 py-4 w-full max-w-9xl mx-auto">
 
             {/* HEADER UI - Matches Category Management */}
-            <div className="flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 px-6 py-4">
-              <h1 className="text-xl md:text-2xl text-white dark:text-gray-100 font-bold">Vendor Management</h1>
+            {/* CHANGE 1: Added rounded-t-xl for header border radius */}
+            <div className="sticky top-0 z-20 flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 mb-4 px-6 py-4 rounded-t-xl">
+              <h1 className="text-xl md:text-2xl text-white font-bold">
+                Vendor Management
+              </h1>
               <div className="flex items-center gap-3">
-                <input
-                  type="text"
-                  placeholder="🔍 Search vendor"
-                  value={searchTerm}
-                  onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-                  className="border rounded px-3 py-2 w-60 h-9 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
-                />
+                {/* CHANGE 2: Search box with search icon inside */}
+                <div className="relative">
+                  <input
+                    type="text"
+                    placeholder=""
+                    value={searchTerm}
+                    onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+                    className="border rounded-lg px-3 py-2 pl-9 w-55 h-9 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                  />
+                  <svg
+                    className="absolute left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                </div>
               </div>
             </div>
 
-            {/* TABLE UI - Matches Category Management styling */}
-            <div className="bg-white dark:bg-gray-800 shadow-xs rounded-xl p-5 mb-6 mt-4">
-              <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-350px)]">
+            {/* CHANGE 1: Card - changed rounded-xl to rounded-b-xl */}
+            <div className="bg-white dark:bg-gray-800 shadow-xs rounded-b-xl p-5 mb-6 mt-4">
+              <div>
                 <table className="table-auto w-full">
-                  <thead className="sticky top-0 z-10 text-xs font-semibold uppercase text-gray-600 dark:text-gray-500 bg-gray-200 dark:bg-gray-700/50">
+                  <thead className="text-xs font-semibold uppercase text-gray-600 dark:text-gray-500 bg-gray-200 dark:bg-gray-700/50">
                     <tr>
                       <th className="p-3 text-center">#</th>
                       <th className="p-2 whitespace-nowrap"><div className="font-semibold text-left">Vendor Name</div></th>
@@ -91,11 +106,11 @@ const VendorManagement = () => {
                       <th className="p-2 whitespace-nowrap text-center"><div className="font-semibold">Contact</div></th>
                       <th className="p-2 whitespace-nowrap"><div className="font-semibold text-left">Email</div></th>
                       <th className="p-2 whitespace-nowrap text-center"><div className="font-semibold">Actions</div></th>
-                    </tr>
+                     </tr>
                   </thead>
                   <tbody className="text-sm divide-y divide-gray-100 dark:divide-gray-700/60">
                     {paginatedVendors.length === 0 ? (
-                      <tr><td colSpan={6} className="p-3 text-center text-gray-400">No vendors found</td></tr>
+                       <tr><td colSpan={6} className="p-3 text-center text-gray-400">No vendors found</td></tr>
                     ) : (
                       paginatedVendors.map((v, idx) => (
                         <tr key={v.VendorInfoID}>
@@ -166,36 +181,40 @@ const VendorManagement = () => {
           {/* Floating Add Button */}
           <button
             onClick={() => navigate("/vendors/add")}
-            className="fixed bottom-6 right-6 bg-green-700 hover:bg-green-800 text-white w-10 h-10 text-2xl font-bold rounded shadow-lg flex items-center justify-center z-50"
+            className="fixed bottom-6 right-6 bg-green-700 hover:bg-green-800 text-white w-10 h-10 text-2xl font-bold rounded-full shadow-lg flex items-center justify-center z-50"
           >
             +
           </button>
         </main>
       </div>
 
-      {/* DELETE CONFIRMATION MODAL - Styled like Category Management */}
+      {/* CHANGE 3 & 4: DELETE CONFIRMATION MODAL - Removed Cancel button, added close icon */}
       {deleteId && (
         <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-[1000]">
-          <div className="bg-white dark:bg-gray-800 rounded-xl w-96 p-4 overflow-hidden">
-            <h3 className="text-lg text-white bg-green-700 h-10 flex items-center justify-center font-semibold mb-4 -mx-4 -mt-4">
-              Confirm Delete
-            </h3>
-            <p className="mb-6 text-center text-gray-700 dark:text-gray-300">
-              Are you sure you want to delete this vendor?
-            </p>
-            <div className="flex justify-end gap-2">
+          <div className="bg-white dark:bg-gray-800 rounded-xl w-96 overflow-hidden">
+            <div className="bg-green-700 h-12 flex items-center justify-between px-4">
+              <h3 className="text-lg text-white font-semibold">
+                Confirm Delete
+              </h3>
               <button
-                className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded transition"
                 onClick={() => setDeleteId(null)}
+                className="text-white hover:text-gray-200 text-2xl font-bold"
               >
-                Cancel
+                ×
               </button>
-              <button
-                className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded transition"
-                onClick={handleDelete}
-              >
-                Delete
-              </button>
+            </div>
+            <div className="p-4">
+              <p className="mb-6 text-center text-gray-700 dark:text-gray-300">
+                Are you sure you want to delete this vendor?
+              </p>
+              <div className="flex justify-end">
+                <button
+                  className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition"
+                  onClick={handleDelete}
+                >
+                  Delete
+                </button>
+              </div>
             </div>
           </div>
         </div>

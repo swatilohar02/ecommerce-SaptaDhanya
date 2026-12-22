@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import Sidebar from "../../partials/Sidebar";
 import Header from "../../partials/Header";
-import { httpGet } from "../../services/http.service";
+import { httpGet,API_BASE_URL_Image } from "../../services/http.service";
 
 interface StoreProductsProps {
   storeId?: string;
@@ -158,8 +158,9 @@ const StoreProducts: React.FC<StoreProductsProps> = ({ storeId: propStoreId }) =
                           </td>
                           <td className="p-2 text-center">
                             {p.ProfileUrl ? (
-                              <img
-                                src={`http://56.152.66.148.host.secureserver.net:7000/api/getimage/${p.ProfileUrl}`}
+                             <img
+                                                             src={`${API_BASE_URL_Image}${p.ProfileUrl}`}
+                                                           
                                 className="h-12 w-16 object-cover rounded border mx-auto"
                               />
                             ) : (

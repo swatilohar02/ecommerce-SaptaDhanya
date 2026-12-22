@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState, useRef } from "react";
 import Pincode from "../../components/auth/Pincode";
 import { API_BASE_URL_Image, httpGet } from "../../services/http.service";
@@ -26,7 +25,11 @@ interface Product {
   originalProductID?: number;
 }
 
-const PopularProducts = () => {
+interface PopularProductsProps {
+  sortOption?: string;  // ADD THIS
+}
+
+const PopularProducts: React.FC<PopularProductsProps> = ({ sortOption = "default" }) => {  // ADD sortOption prop
   const [state, setState] = useState({
     products: [] as Product[],
     showPincodeModal: false,
@@ -63,6 +66,44 @@ const PopularProducts = () => {
     return { rate, calculated, hasDiscount, discountPercent, displayPrice };
   };
 
+  // ADD THIS: Sort products function
+  const sortProducts = (products: Product[], option: string): Product[] => {
+    if (option === "default") return products;
+    
+    const sorted = [...products];
+    
+    switch (option) {
+      case "lowToHigh":
+        sorted.sort((a, b) => {
+          const priceA = parseFloat(a.CalculatedAmount.toString()) || 0;
+          const priceB = parseFloat(b.CalculatedAmount.toString()) || 0;
+          return priceA - priceB;
+        });
+        break;
+        
+      case "highToLow":
+        sorted.sort((a, b) => {
+          const priceA = parseFloat(a.CalculatedAmount.toString()) || 0;
+          const priceB = parseFloat(b.CalculatedAmount.toString()) || 0;
+          return priceB - priceA;
+        });
+        break;
+        
+      case "aToZ":
+        sorted.sort((a, b) => {
+          const nameA = (a.ProductName || "").toLowerCase();
+          const nameB = (b.ProductName || "").toLowerCase();
+          return nameA.localeCompare(nameB);
+        });
+        break;
+        
+      default:
+        break;
+    }
+    
+    return sorted;
+  };
+
   // API call
   const loadProducts = async () => {
     try {
@@ -92,11 +133,22 @@ const PopularProducts = () => {
         VendorInfoID: p.VendorInfoID || p.vendorInfoID || 0,
       }));
 
-      updateState({ products: mapped, loading: false });
+      // Sort products based on sortOption
+      const sortedProducts = sortProducts(mapped, sortOption);
+      
+      updateState({ products: sortedProducts, loading: false });
     } catch {
       updateState({ products: [], loading: false });
     }
   };
+
+  // Re-sort when sortOption changes
+  useEffect(() => {
+    if (state.products.length > 0 && sortOption !== "default") {
+      const resortedProducts = sortProducts(state.products, sortOption);
+      updateState({ products: resortedProducts, currentSlide: 0 });
+    }
+  }, [sortOption]);
 
   // Image handlers
   const handleImageLoad = (id: string | number) => 
@@ -132,7 +184,6 @@ const PopularProducts = () => {
 
     try {
       await addToCart(cartProduct);
-      updateState({ addCartSuccess: `🎉 Added "${product.ProductName}" to cart!` });
       setTimeout(() => updateState({ addCartSuccess: null }), 3000);
     } catch (error: any) {
       if (error.response?.data?.message?.includes("REFERENCES")) {
@@ -272,7 +323,7 @@ const PopularProducts = () => {
         <div className="modern-product-info">
           <h3 className="modern-product-name">{product.ProductName || `Product ${index + 1}`}</h3>
           <div className="modern-product-specs">
-            <span className="weight-badge">({product.Quantity} {product.Unit})</span>
+            <span className="weight-badge">({product.SubProduct} {product.Unit})</span>
           </div>
           
           <div className="modern-price-section">
@@ -382,7 +433,7 @@ const PopularProducts = () => {
           <p className="section-subtitle">Most loved by our customers this week</p>
         </div>
         
-        <div className="carousel-controls">
+        <div className="carousel-controls desktop-controls">
           <button 
             className="nav-btn prev-btn" 
             onClick={prevSlide} 

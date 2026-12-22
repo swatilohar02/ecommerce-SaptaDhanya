@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+
 import { useNavigate } from "react-router-dom";
 import Sidebar from "../../partials/Sidebar";
 import Header from "../../partials/Header";
@@ -9,9 +9,8 @@ import {
   FaUsers,
   FaChartLine,
 } from "react-icons/fa";
- 
-const BASE_URL = "http://56.152.66.148.host.secureserver.net:9000/api";
- 
+import { httpGet } from "../../services/http.service";
+
 const SaleSummary: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const navigate = useNavigate();
@@ -27,49 +26,52 @@ const SaleSummary: React.FC = () => {
   }, []);
  
   const fetchAllReports = async () => {
-    setLoading(true);
-    try {
-      const res = await axios.get(
-        `${BASE_URL}/report/1?startDate=${startDate}&endDate=${endDate}`
-      );
- 
-      setSummaryCards([
-        {
-          label: "Total Sales",
-          type: "CATEGORY",
-          value: res.data.totalSales,
-          icon: <FaChartLine size={26} />,
-          bg: "from-indigo-500 to-indigo-700",
-        },
-        {
-          label: "Total Orders",
-          type: "BRAND",
-          value: res.data.totalOrders,
-          icon: <FaShoppingCart size={26} />,
-          bg: "from-emerald-500 to-emerald-700",
-        },
-        {
-          label: "Total Revenue",
-          type: "REVENUE",
-          value: `₹ ${res.data.totalRevenue}`,
-          icon: <FaRupeeSign size={26} />,
-          bg: "from-amber-500 to-amber-700",
-        },
-        {
-          label: "Total Customers",
-          type: "CUSTOMER",
-          value: res.data.totalCustomers,
-          icon: <FaUsers size={26} />,
-          bg: "from-rose-500 to-rose-700",
-        },
-      ]);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  };
- 
+  setLoading(true);
+  try {
+    const storeId = localStorage.getItem("storeId") || "1";
+
+    const res = await httpGet(
+      `/report/${storeId}?startDate=${startDate}&endDate=${endDate}`
+    );
+
+    const response = res?.data || {};
+
+    setSummaryCards([
+      {
+        label: "Total Sales",
+        type: "CATEGORY",
+        value: response.totalSales || 0,
+        icon: <FaChartLine size={26} />,
+        bg: "from-indigo-500 to-indigo-700",
+      },
+      {
+        label: "Total Orders",
+        type: "BRAND",
+        value: response.totalOrders || 0,
+        icon: <FaShoppingCart size={26} />,
+        bg: "from-emerald-500 to-emerald-700",
+      },
+      {
+        label: "Total Revenue",
+        type: "REVENUE",
+        value: `₹ ${response.totalRevenue || 0}`,
+        icon: <FaRupeeSign size={26} />,
+        bg: "from-amber-500 to-amber-700",
+      },
+      {
+        label: "Total Customers",
+        type: "CUSTOMER",
+        value: response.totalCustomers || 0,
+        icon: <FaUsers size={26} />,
+        bg: "from-rose-500 to-rose-700",
+      },
+    ]);
+  } catch (error) {
+    console.error(error);
+  } finally {
+    setLoading(false);
+  }
+};
   const handleViewDetails = (card: any) => {
     navigate("/sales-details", {
       state: {
@@ -94,31 +96,33 @@ const SaleSummary: React.FC = () => {
         <div className="flex-1 bg-gray-100 dark:bg-black dark:text-white transition-colors duration-300">
  
           {/* Top Section */}
-          <div className="bg-green-600 dark:bg-gray-800 mx-6 mt-6 rounded-lg px-6 py-4 flex justify-between">
-            <h2 className="text-white text-xl font-semibold">
+            <div className="sticky top-0 z-20 flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 mb-4 mt-4 ml-4 mr-4 px-6 py-4 rounded-t-xl">
+            <h1 className="text-xl md:text-2xl text-white font-bold">
               Sales Summary
-            </h2>
+            </h1>
  
          
           </div>
  
           <main className="p-6">
-            <div className="flex gap-4 mb-8">
+            <div className="flex flex-col sm:flex-row gap-4 mb-8 w-full">
+              {/* CHANGE 2: Date inputs with rounded-lg and focus styles */}
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="border p-2 rounded-md dark:bg-gray-800 dark:border-gray-600 dark:text-white"
+                className="border rounded-lg p-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
               />
               <input
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="border p-2 rounded-md dark:bg-gray-800 dark:border-gray-600 dark:text-white"
+                className="border rounded-lg p-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
               />
+              {/* CHANGE 2: Apply button with rounded-lg and focus styles */}
               <button
                 onClick={fetchAllReports}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-md"
+                className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
               >
                 Apply
               </button>
@@ -143,9 +147,10 @@ const SaleSummary: React.FC = () => {
                       </div>
                     </div>
  
+                    {/* CHANGE 2: View Details button with rounded-lg and focus styles */}
                     <button
                       onClick={() => handleViewDetails(card)}
-                      className="mt-4 bg-white text-gray-800 text-sm font-semibold py-2 rounded-md hover:bg-gray-100"
+                      className="mt-4 bg-white text-gray-800 text-sm font-semibold py-2 rounded-lg hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-white transition"
                     >
                       View Details
                     </button>
@@ -161,4 +166,3 @@ const SaleSummary: React.FC = () => {
 };
  
 export default SaleSummary;
- 

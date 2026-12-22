@@ -11,7 +11,7 @@ import {
   httpGet,
   httpPost,
   httpPut,
-  httpUploadImage,
+  httpUploadImage, httpGetImageUrl
 } from "../../services/http.service";
 import { getLoggedInUser } from "../../services/http.service";
 import CategoryModal from "../pages/CategoryModal";
@@ -85,7 +85,10 @@ const ProductForm = ({ mode }: { mode: Mode }) => {
   const [vendorOpen, setVendorOpen] = useState(false);
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [brandOpen, setBrandOpen] = useState(false);
-
+  const storeRef = useRef<HTMLDivElement>(null);
+  const vendorRef = useRef<HTMLDivElement>(null);
+  const categoryRef = useRef<HTMLDivElement>(null);
+  const brandRef = useRef<HTMLDivElement>(null);
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
   const reloadCategories = async () => {
     const c = await apiCategories();
@@ -205,8 +208,8 @@ const ProductForm = ({ mode }: { mode: Mode }) => {
     setTimeout(() => setPopupMessage(""), 5000);
   };
 
-  const finalStoreId =storeId
-    // productData.StoreID && productData.StoreID > 0 ? productData.StoreID : STORE_ID;
+  const finalStoreId = storeId
+  // productData.StoreID && productData.StoreID > 0 ? productData.StoreID : STORE_ID;
 
   /* ================= API HELPERS (UNCHANGED) ================= */
 
@@ -314,6 +317,27 @@ const ProductForm = ({ mode }: { mode: Mode }) => {
     mode,
   ]);
   /* ================= EDIT LOAD ================= */
+  useEffect(() => {
+  const handleClickOutside = (event: MouseEvent) => {
+    if (storeRef.current && !storeRef.current.contains(event.target as Node)) {
+      setStoreOpen(false);
+    }
+    if (vendorRef.current && !vendorRef.current.contains(event.target as Node)) {
+      setVendorOpen(false);
+    }
+    if (categoryRef.current && !categoryRef.current.contains(event.target as Node)) {
+      setCategoryOpen(false);
+    }
+    if (brandRef.current && !brandRef.current.contains(event.target as Node)) {
+      setBrandOpen(false);
+    }
+  };
+
+  document.addEventListener("mousedown", handleClickOutside);
+  return () => {
+    document.removeEventListener("mousedown", handleClickOutside);
+  };
+}, []);
 
   useEffect(() => {
     loadDropdowns();
@@ -332,9 +356,7 @@ const ProductForm = ({ mode }: { mode: Mode }) => {
           });
 
           if (p.ProfileUrl) {
-            setImagePreview(
-              `http://56.152.66.148.host.secureserver.net:7000/api/getimage/${p.ProfileUrl}`
-            );
+            setImagePreview(httpGetImageUrl(p.ProfileUrl));
           }
         }
       })();
@@ -405,9 +427,7 @@ const ProductForm = ({ mode }: { mode: Mode }) => {
 
     // AUTO IMAGE PREVIEW
     if (p.ProfileUrl) {
-      setImagePreview(
-        `http://56.152.66.148.host.secureserver.net:7000/api/getimage/${p.ProfileUrl}`
-      );
+      setImagePreview(httpGetImageUrl(p.ProfileUrl));
     } else {
       setImagePreview(null);
     }
@@ -533,8 +553,8 @@ const ProductForm = ({ mode }: { mode: Mode }) => {
 
         <main className="grow bg-gray-50 px-3 sm:px-4">
           {/* ===== STICKY PAGE HEADER - FIXED ===== */}
-          <div className="sticky top-0 z-20 bg-green-700 px-4 sm:px-6 py-3 sm:py-4">
-            <h1 className="text-lg sm:text-xl md:text-2xl text-white font-bold tracking-wide">
+          <div className="sticky top-0 z-40 flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 mb-4 px-6 py-4">
+            <h1 className="text-xl md:text-2xl text-white font-bold">
               {mode === "ADD" ? "Add New Product" : "Edit Product"}
             </h1>
           </div>
@@ -590,7 +610,7 @@ const ProductForm = ({ mode }: { mode: Mode }) => {
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                 {/* Category */}
-                <div className="space-y-1 sm:space-y-2 relative">
+                <div ref={categoryRef} className="space-y-1 sm:space-y-2 relative">
                   <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
                     Category <span className="text-red-500">*</span>
                   </label>
@@ -639,7 +659,7 @@ const ProductForm = ({ mode }: { mode: Mode }) => {
                 </div>
 
                 {/* Brand */}
-                <div className="space-y-1 sm:space-y-2 relative">
+               <div ref={brandRef} className="space-y-1 sm:space-y-2 relative">
                   <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
                     Brand <span className="text-red-500">*</span>
                   </label>
@@ -748,22 +768,44 @@ const ProductForm = ({ mode }: { mode: Mode }) => {
                 )}
               </div>
 
-              <div className="flex justify-end pt-3 sm:pt-4 border-t border-gray-100">
-                <button
-                  onClick={() => {
-                    setShowDuplicateError(false);
-                    if (!validateStep1()) return;
-                    setStep(2);
-                  }}
-                  disabled={!isStep1Complete}
-                  className={`px-5 sm:px-8 py-2 sm:py-3 rounded-lg sm:rounded-xl text-white font-semibold text-sm sm:text-base transition-all duration-200 flex items-center gap-2
-                    ${!isStep1Complete
-                      ? "bg-gray-300 cursor-not-allowed"
-                      : "bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 hover:shadow-lg transform hover:-translate-y-0.5"
-                    }`}
-                >
-                  Next Step <span>→</span>
-                </button>
+              <div className="flex flex-col sm:flex-row justify-between gap-3 pt-3 sm:pt-4 border-t border-gray-100">
+
+                {/* Left empty for alignment (same as other steps) */}
+                <div></div>
+
+                {/* Right side buttons */}
+                <div className="flex flex-col sm:flex-row gap-3">
+                  {mode === "EDIT" && (
+                    <button
+                      onClick={() => handleFinalSave(true)}
+                      disabled={!isFormComplete}
+                      className={`px-5 sm:px-8 py-2 sm:py-3 rounded-lg sm:rounded-xl text-white font-semibold text-sm sm:text-base transition-all duration-200 flex items-center gap-2 justify-center
+                    ${!isFormComplete
+                          ? "bg-gray-300 cursor-not-allowed"
+                          : "bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 hover:shadow-lg transform hover:-translate-y-0.5"
+                        }`}
+                    >
+                      Update ✓
+                    </button>
+                  )}
+
+                  {/* NEXT BUTTON */}
+                  <button
+                    onClick={() => {
+                      setShowDuplicateError(false);
+                      if (!validateStep1()) return;
+                      setStep(2);
+                    }}
+                    disabled={!isStep1Complete}
+                    className={`px-5 sm:px-8 py-2 sm:py-3 rounded-lg sm:rounded-xl text-white font-semibold text-sm sm:text-base transition-all duration-200 flex items-center gap-2
+      ${!isStep1Complete
+                        ? "bg-gray-300 cursor-not-allowed"
+                        : "bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800"
+                      }`}
+                  >
+                    Next Step →
+                  </button>
+                </div>
               </div>
             </div>
           )}
@@ -892,20 +934,35 @@ const ProductForm = ({ mode }: { mode: Mode }) => {
                 >
                   <span>←</span> Back
                 </button>
-                <button
-                  onClick={() => {
-                    if (!validateStep2()) return;
-                    setStep(3);
-                  }}
-                  disabled={!isStep2Complete}
-                  className={`px-5 sm:px-8 py-2 sm:py-3 rounded-lg sm:rounded-xl text-white font-semibold text-sm sm:text-base transition-all duration-200 flex items-center gap-2 justify-center
+                <div className="flex flex-col sm:flex-row gap-3">
+                  {mode === "EDIT" && (
+                    <button
+                      onClick={() => handleFinalSave(true)}
+                      disabled={!isFormComplete}
+                      className={`px-5 sm:px-8 py-2 sm:py-3 rounded-lg sm:rounded-xl text-white font-semibold text-sm sm:text-base transition-all duration-200 flex items-center gap-2 justify-center
+  ${!isFormComplete
+                          ? "bg-gray-300 cursor-not-allowed"
+                          : "bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 hover:shadow-lg transform hover:-translate-y-0.5"
+                        }`}
+                    >
+                      Update ✓
+                    </button>
+                  )}
+                  <button
+                    onClick={() => {
+                      if (!validateStep2()) return;
+                      setStep(3);
+                    }}
+                    disabled={!isStep2Complete}
+                    className={`px-5 sm:px-8 py-2 sm:py-3 rounded-lg sm:rounded-xl text-white font-semibold text-sm sm:text-base transition-all duration-200 flex items-center gap-2 justify-center
                     ${!isStep2Complete
-                      ? "bg-gray-300 cursor-not-allowed"
-                      : "bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 hover:shadow-lg transform hover:-translate-y-0.5"
-                    }`}
-                >
-                  Next Step <span>→</span>
-                </button>
+                        ? "bg-gray-300 cursor-not-allowed"
+                        : "bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 hover:shadow-lg transform hover:-translate-y-0.5"
+                      }`}
+                  >
+                    Next Step <span>→</span>
+                  </button>
+                </div>
               </div>
             </div>
           )}
@@ -974,7 +1031,7 @@ const ProductForm = ({ mode }: { mode: Mode }) => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                 {isVendorProduct && (
-                  <div className="space-y-1 sm:space-y-2 relative">
+                 <div ref={vendorRef} className="space-y-1 sm:space-y-2 relative">
                     <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
                       Vendor
                     </label>
@@ -1011,7 +1068,7 @@ const ProductForm = ({ mode }: { mode: Mode }) => {
                   </div>
                 )}
 
-                <div className="space-y-1 sm:space-y-2 relative">
+              <div ref={storeRef} className="space-y-1 sm:space-y-2 relative">
                   <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
                     Store
                   </label>
@@ -1053,15 +1110,30 @@ const ProductForm = ({ mode }: { mode: Mode }) => {
                 >
                   <span>←</span> Back
                 </button>
-                <button
-                  onClick={() => {
-                    validateStep3();
-                    setStep(4);
-                  }}
-                  className="px-5 sm:px-8 py-2 sm:py-3 rounded-lg sm:rounded-xl text-white font-semibold text-sm sm:text-base bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 hover:shadow-lg transform hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 justify-center"
-                >
-                  Next Step <span>→</span>
-                </button>
+                <div className="flex flex-col sm:flex-row gap-3">
+                  {mode === "EDIT" && (
+                    <button
+                      onClick={() => handleFinalSave(true)}
+                      disabled={!isFormComplete}
+                      className={`px-5 sm:px-8 py-2 sm:py-3 rounded-lg sm:rounded-xl text-white font-semibold text-sm sm:text-base transition-all duration-200 flex items-center gap-2 justify-center
+  ${!isFormComplete
+                          ? "bg-gray-300 cursor-not-allowed"
+                          : "bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 hover:shadow-lg transform hover:-translate-y-0.5"
+                        }`}
+                    >
+                      Update ✓
+                    </button>
+                  )}
+                  <button
+                    onClick={() => {
+                      validateStep3();
+                      setStep(4);
+                    }}
+                    className="px-5 sm:px-8 py-2 sm:py-3 rounded-lg sm:rounded-xl text-white font-semibold text-sm sm:text-base bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 hover:shadow-lg transform hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 justify-center"
+                  >
+                    Next Step <span>→</span>
+                  </button>
+                </div>
               </div>
             </div>
           )}
@@ -1148,6 +1220,20 @@ const ProductForm = ({ mode }: { mode: Mode }) => {
                   <button
                     onClick={() => {
                       if (!validateStep4()) return;
+                      handleFinalSave(true);
+                    }}
+                    disabled={!isFormComplete}
+                    className={`px-5 sm:px-8 py-2 sm:py-3 rounded-lg sm:rounded-xl text-white font-semibold text-sm sm:text-base transition-all duration-200 flex items-center gap-2 justify-center
+                    ${!isFormComplete
+                        ? "bg-gray-300 cursor-not-allowed"
+                        : "bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 hover:shadow-lg transform hover:-translate-y-0.5"
+                      }`}
+                  >
+                    {mode === "ADD" ? "Save & Close" : "Update"} <span>✓</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (!validateStep4()) return;
                       handleFinalSave(false);
                     }}
                     disabled={!isFormComplete}
@@ -1160,20 +1246,7 @@ const ProductForm = ({ mode }: { mode: Mode }) => {
                     Save & Continue
                   </button>
 
-                  <button
-                    onClick={() => {
-                      if (!validateStep4()) return;
-                      handleFinalSave(true);
-                    }}
-                    disabled={!isFormComplete}
-                    className={`px-5 sm:px-8 py-2 sm:py-3 rounded-lg sm:rounded-xl text-white font-semibold text-sm sm:text-base transition-all duration-200 flex items-center gap-2 justify-center
-                    ${!isFormComplete
-                        ? "bg-gray-300 cursor-not-allowed"
-                        : "bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 hover:shadow-lg transform hover:-translate-y-0.5"
-                      }`}
-                  >
-                    {mode === "ADD" ? "Save & Close" : "Update"} <span>✓</span>
-                  </button>
+
                 </div>
               </div>
             </div>

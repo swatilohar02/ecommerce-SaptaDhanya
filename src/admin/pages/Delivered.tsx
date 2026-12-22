@@ -131,23 +131,31 @@ const Delivered = () => {
 
 
   const fetchOrderDetails = async (transactionId: number) => {
-    try {
-      if (orderDetails[transactionId]) return;
+  try {
+    if (orderDetails[transactionId]) return;
 
-      const res = await httpGet(
-        `/admin/gettransactionsdetailwithassigneusers/${transactionId}/${storeId}`//
-      );
+    const order = orders.find(o => o.TransactionID === transactionId);
 
-      setOrderDetails(prev => ({
-        ...prev,
-        [transactionId]: res.data.data,
-      }));
-    } catch (err) {
-      console.error("Failed to fetch order details", err);
+    if (!order) {
+      console.error("Order not found");
+      return;
     }
-  };
 
-  
+    const res = await httpGet(
+      `/admin/gettransactionsdetailwithassigneusers/${transactionId}/${order.StoreID}`
+    );
+
+    setOrderDetails(prev => ({
+      ...prev,
+      [transactionId]: res.data.data,
+    }));
+
+  } catch (err) {
+    console.error("Failed to fetch order details", err);
+  }
+};
+
+
 
   const openDetailsPopup = async (order: Transaction) => {
     try {
@@ -276,8 +284,8 @@ const Delivered = () => {
     <div className="flex flex-wrap gap-1 sm:gap-2 justify-center">
       <button
         className={`w-7 h-7 sm:w-9 sm:h-9 text-sm sm:text-base rounded ${order.DeliveredCount > 0
-            ? "bg-green-100 text-green-600"
-            : "bg-gray-200 text-gray-400"
+          ? "bg-green-100 text-green-600"
+          : "bg-gray-200 text-gray-400"
           }`}
       >
         ✔
@@ -285,8 +293,8 @@ const Delivered = () => {
 
       <button
         className={`w-7 h-7 sm:w-9 sm:h-9 text-sm sm:text-base rounded relative ${order.InProcessCount > 0
-            ? "bg-blue-100 text-blue-600"
-            : "bg-gray-200 text-gray-400"
+          ? "bg-blue-100 text-blue-600"
+          : "bg-gray-200 text-gray-400"
           }`}
       >
         ⏳
@@ -299,8 +307,8 @@ const Delivered = () => {
 
       <button
         className={`w-7 h-7 sm:w-9 sm:h-9 text-sm sm:text-base rounded ${order.CancelledCount > 0
-            ? "bg-red-100 text-red-600"
-            : "bg-gray-200 text-gray-400"
+          ? "bg-red-100 text-red-600"
+          : "bg-gray-200 text-gray-400"
           }`}
       >
         ✖
@@ -333,14 +341,16 @@ const Delivered = () => {
 
         <main className="grow bg-gray-50 dark:bg-gray-900">
           <div className="px-3 sm:px-6 lg:px-8 py-4 w-full max-w-9xl mx-auto">
-            <div className="flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-3 sm:gap-4 px-4 sm:px-6 py-4 mb-2">
-              <h1 className="text-lg sm:text-xl md:text-2xl text-white dark:text-gray-100 font-bold">Order Details</h1>
+            <div className="sticky top-0 z-20 flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 mb-4 px-6 py-4">
+            <h1 className="text-xl md:text-2xl text-white font-bold">
+                Order Details
+                </h1>
 
               <input
                 placeholder="🔍 Search Order"
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
-                className="border rounded px-3 py-2 w-full sm:w-60 h-9 text-sm
+                className="border rounded px-3 py-2 w-full sm:w-55 h-9 text-sm
                  dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
               />
             </div>
@@ -382,8 +392,8 @@ const Delivered = () => {
                 }}
 
                 className={`pb-2 text-xs sm:text-sm font-semibold tracking-wide ${activeTab === "other"
-                    ? "border-b-2 border-black text-black"
-                    : "text-gray-400 hover:text-black"
+                  ? "border-b-2 border-black text-black"
+                  : "text-gray-400 hover:text-black"
                   }`}
               >
                 Other ({otherCount})
@@ -395,8 +405,8 @@ const Delivered = () => {
                   setOrders(prev => prev);
                 }}
                 className={`pb-2 text-xs sm:text-sm font-semibold tracking-wide ${activeTab === "delivered"
-                    ? "border-b-2 border-black text-black"
-                    : "text-gray-400 hover:text-black"
+                  ? "border-b-2 border-black text-black"
+                  : "text-gray-400 hover:text-black"
                   }`}
               >
                 Delivered ({deliveredCount})
@@ -800,13 +810,8 @@ const Delivered = () => {
                                 <div className="w-16 h-16 rounded-full overflow-hidden bg-gray-200 flex items-center justify-center">
 
                                   <img
-                                    src={`http://56.152.66.148.host.secureserver.net:7000/api/getimage/${p.ProfileUrl}`}
-                                    alt={p.ProductName}
+                                    src={`${API_BASE_URL_Image}${p.ProfileUrl}`}
                                     className="w-full h-full object-cover"
-                                  // onError={(e) => {
-                                  //   (e.target as HTMLImageElement).src =
-                                  //     "https://via.placeholder.com/100";
-                                  // }}
                                   />
                                 </div>
                                 <div>
@@ -903,8 +908,8 @@ const Delivered = () => {
                           disabled={currentDetailIndex === 0}
                           onClick={() => setCurrentDetailIndex(prev => prev - 1)}
                           className={`px-3 py-1 rounded ${currentDetailIndex === 0
-                              ? "bg-gray-300 cursor-not-allowed"
-                              : "bg-green-600 text-white hover:bg-green-700"
+                            ? "bg-gray-300 cursor-not-allowed"
+                            : "bg-green-600 text-white hover:bg-green-700"
                             }`}
                         >
                           ← Previous
@@ -921,9 +926,9 @@ const Delivered = () => {
                           }
                           onClick={() => setCurrentDetailIndex(prev => prev + 1)}
                           className={`px-3 py-1 rounded ${currentDetailIndex ===
-                              orderDetails[detailsOrder.TransactionID].length - 1
-                              ? "bg-gray-300 cursor-not-allowed"
-                              : "bg-green-600 text-white hover:bg-green-700"
+                            orderDetails[detailsOrder.TransactionID].length - 1
+                            ? "bg-gray-300 cursor-not-allowed"
+                            : "bg-green-600 text-white hover:bg-green-700"
                             }`}
                         >
                           Next →
@@ -948,8 +953,8 @@ const Delivered = () => {
                     disabled={currentPage === 1}
                     onClick={() => setCurrentPage(p => p - 1)}
                     className={`px-2 sm:px-3 py-1 text-xs sm:text-sm rounded ${currentPage === 1
-                        ? "bg-gray-300 cursor-not-allowed"
-                        : "bg-green-600 text-white hover:bg-green-700"
+                      ? "bg-gray-300 cursor-not-allowed"
+                      : "bg-green-600 text-white hover:bg-green-700"
                       }`}
                   >
                     Prev
@@ -959,8 +964,8 @@ const Delivered = () => {
                     disabled={currentPage === totalPages}
                     onClick={() => setCurrentPage(p => p + 1)}
                     className={`px-2 sm:px-3 py-1 text-xs sm:text-sm rounded ${currentPage === totalPages
-                        ? "bg-gray-300 cursor-not-allowed"
-                        : "bg-green-600 text-white hover:bg-green-700"
+                      ? "bg-gray-300 cursor-not-allowed"
+                      : "bg-green-600 text-white hover:bg-green-700"
                       }`}
                   >
                     Next

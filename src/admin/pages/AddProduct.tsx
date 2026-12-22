@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import {useRef, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Sidebar from "../../partials/Sidebar";
 import Header from "../../partials/Header";
@@ -56,7 +56,25 @@ const AddProduct = () => {
   const existingProducts = location.state?.allProducts || [];
   const [categorySearch, setCategorySearch] = useState("");
   const [brandSearch, setBrandSearch] = useState("");
+  const dropdownRef = useRef<HTMLDivElement | null>(null);
   /* ---------------- PAGE LOAD APIS ---------------- */
+  useEffect(() => {
+  const handleClickOutside = (event: MouseEvent) => {
+    if (
+      dropdownRef.current &&
+      !dropdownRef.current.contains(event.target as Node)
+    ) {
+      setDropdownOpen(false);
+    }
+  };
+
+  document.addEventListener("mousedown", handleClickOutside);
+
+  return () => {
+    document.removeEventListener("mousedown", handleClickOutside);
+  };
+}, []);
+
   useEffect(() => {
     const loadData = async () => {
       if (!storeId) {
@@ -350,9 +368,9 @@ const AddProduct = () => {
               before:bg-white/90 dark:before:bg-gray-900/90
               before:-z-10">
 
-              <div className="flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 px-6 py-4">
+              <div className="sticky top-0 z-40 flex flex-col sm:flex-row sm:justify-between bg-green-700 sm:items-center gap-4 px-6 py-4">
 
-                <h1 className="text-lg sm:text-xl md:text-2xl text-white font-bold">
+              <h1 className="text-xl md:text-2xl text-white font-bold">
                   Add Product
                 </h1>
 
@@ -362,7 +380,7 @@ const AddProduct = () => {
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="border rounded px-3 py-2 w-full sm:w-60 h-9 text-sm
-             focus:outline-none focus:ring-2 focus:ring-white"
+             focus:outline-none focus:ring-2 focus:ring-white  dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
                 />
 
               </div>
@@ -381,7 +399,7 @@ const AddProduct = () => {
                 /> */}
 
                 {/* FILTERS */}
-                <div className="bg-white rounded-xl shadow p-4">
+                <div className="bg-white rounded-xl shadow p-4  dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2 font-bold">
                       <Filter size={18} className="text-green-600" />
@@ -399,7 +417,7 @@ const AddProduct = () => {
 
                   {/* CATEGORY */}
                   <div className="mb-4">
-                    <div className="flex items-center justify-left mb-2">
+                    <div className="flex items-center justify-left mb-2 ">
                       <p className="font-medium flex items-center gap-2">
                         <Tags size={16} className="text-green-600" />
                         Category
@@ -410,7 +428,7 @@ const AddProduct = () => {
                         placeholder="🔍 Search Category"
                         value={categorySearch}
                         onChange={(e) => setCategorySearch(e.target.value)}
-                        className="border rounded px-2 py-1 text-sm w-50 ml-4"
+                        className="border rounded px-2 py-1 text-sm w-45  ml-4  dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
                       />
                     </div>
 
@@ -426,7 +444,7 @@ const AddProduct = () => {
                             className={`border px-3 py-1 rounded text-sm cursor-pointer
         ${selectedCategory === c.CategoryID
                                 ? "bg-green-600 text-white"
-                                : "hover:bg-gray-100"
+                                : "hover:bg-green-100"
                               }`}
                           >
                             {c.CategoryName}
@@ -448,7 +466,7 @@ const AddProduct = () => {
                         placeholder="🔍 Search brand"
                         value={brandSearch}
                         onChange={(e) => setBrandSearch(e.target.value)}
-                        className="border rounded px-2 py-1 text-sm w-50  ml-4"
+                        className="border rounded px-2 py-1 text-sm w-45  ml-4  dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
                       />
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -460,10 +478,10 @@ const AddProduct = () => {
                           <span
                             key={b.BrandID}
                             onClick={() => handleBrandClick(b.BrandID)}
-                            className={`border px-3 py-1 rounded text-sm cursor-pointer
+                            className={`border px-3 py-1 rounded text-sm cursor-pointer 
         ${selectedBrand === b.BrandID
-                                ? "bg-green-600 text-white"
-                                : "hover:bg-gray-100"
+                                ? "bg-green-600 text-white "
+                                : "hover:bg-green-100 "
                               }`}
                           >
                             {b.BrandName}
@@ -474,15 +492,15 @@ const AddProduct = () => {
                 </div>
 
                 {/* PRODUCT DETAILS */}
-                <div className="bg-white rounded-xl shadow p-4">
+                <div className="bg-white rounded-xl shadow p-4  dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
                   <h2 className="font-bold mb-3 flex items-center gap-2">
                     <Package size={18} className="text-green-600" />
                     Product Details
                   </h2>
 
-                  <div className="relative">
+                  <div className="relative" ref={dropdownRef}>
                     <div
-                      className="w-full border rounded px-3 py-2 cursor-pointer bg-white"
+                      className="w-full border rounded px-3 py-2 cursor-pointer bg-white  dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
                       onClick={() => setDropdownOpen(!dropdownOpen)}
                     >
                       {selectedProduct
@@ -491,7 +509,7 @@ const AddProduct = () => {
                     </div>
 
                     {dropdownOpen && (
-                      <div className="absolute left-0 right-0 mt-1 bg-white border rounded shadow max-h-60 overflow-y-auto z-50">
+                      <div className="absolute left-0 right-0 mt-1 bg-white border rounded shadow max-h-60 overflow-y-auto z-50  dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
                         {products.map((p) => (
                           <div
                             key={p.ProductID}
@@ -529,10 +547,10 @@ const AddProduct = () => {
               </div>
 
               {/* RIGHT SIDE — AMOUNT SUMMARY and grind */}
-              <div className="lg:col-span-1">
+              <div className="lg:col-span-1 ">
                 {showGrindFields && (
-                  <div className="bg-white rounded-xl shadow p-4 mb-4">
-                    <h2 className="font-bold mb-2 flex items-center gap-2">
+                  <div className="bg-white rounded-xl shadow p-4 mb-4  dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
+                    <h2 className="font-bold mb-2 flex items-center gap-2 ">
                       <Wheat size={18} className="text-green-600" />
                       Grind Options
                     </h2>
@@ -547,9 +565,9 @@ const AddProduct = () => {
                             <span
                               key={g.grindTypeID}
                               onClick={() => setSelectedGrindType(g.grindTypeID)}
-                              className={`border px-3 py-1 rounded text-sm cursor-pointer
+                              className={`border px-3 py-1 rounded text-sm cursor-pointer  
                 ${selectedGrindType === g.grindTypeID
-                                  ? "bg-green-600 text-white"
+                                  ? "bg-green-600 text-white "
                                   : "hover:bg-gray-100"}
               `}
                             >
@@ -560,7 +578,7 @@ const AddProduct = () => {
 
                         {/* Grind Description Field */}
                         <div>
-                          <label className="block text-sm font-medium mb-1">
+                          <label className="block text-sm font-medium mb-1  dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
                             Grind Description
                           </label>
 
@@ -569,7 +587,7 @@ const AddProduct = () => {
                             onChange={(e) => setGrindDescription(e.target.value)}
                             placeholder="Enter grind description..."
                             className="w-full border rounded px-2 py-1 text-sm
-                       focus:outline-none focus:ring-2 focus:ring-green-500"
+                       focus:outline-none focus:ring-2 focus:ring-green-500  dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
                             rows={2}
                           />
                         </div>
@@ -577,7 +595,7 @@ const AddProduct = () => {
                     )}
                   </div>
                 )}
-                <div className="bg-white rounded-xl shadow p-4 sticky ">
+                <div className="bg-white rounded-xl shadow p-4 sticky  dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
                   <h2 className="font-bold mb-3 flex items-center gap-2">
                     <Receipt size={18} className="text-green-600" />
                     Amount Summary

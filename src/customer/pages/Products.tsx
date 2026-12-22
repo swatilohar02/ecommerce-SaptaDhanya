@@ -574,9 +574,9 @@ import React, {
                                             "N/A"}
                                         </span>
                                       </div>
-                                      {product.Quantity && product.Unit && (
+                                      {product.SubProduct && product.Unit && (
                                         <div className="product-dropdown-specs">
-                                          {product.Quantity} {product.Unit}
+                                          {product.SubProduct} {product.Unit}
                                         </div>
                                       )}
                                     </div>
@@ -647,9 +647,9 @@ import React, {
                                             "N/A"}
                                         </span>
                                       </div>
-                                      {product.Quantity && product.Unit && (
+                                      {product.SubProduct && product.Unit && (
                                         <div className="product-dropdown-specs">
-                                          {product.Quantity} {product.Unit}
+                                          {product.SubProduct} {product.Unit}
                                         </div>
                                       )}
                                     </div>
@@ -753,9 +753,9 @@ import React, {
                                               "N/A"}
                                           </span>
                                         </div>
-                                        {product.Quantity && product.Unit && (
+                                        {product.SubProduct && product.Unit && (
                                           <div className="product-dropdown-specs">
-                                            {product.Quantity} {product.Unit}
+                                            {product.SubProduct} {product.Unit}
                                           </div>
                                         )}
                                       </div>
@@ -827,9 +827,9 @@ import React, {
                                               "N/A"}
                                           </span>
                                         </div>
-                                        {product.Quantity && product.Unit && (
+                                        {product.SubProduct && product.Unit && (
                                           <div className="product-dropdown-specs">
-                                            {product.Quantity} {product.Unit}
+                                            {product.SubProduct} {product.Unit}
                                           </div>
                                         )}
                                       </div>
@@ -942,13 +942,14 @@ import React, {
 
           {showPopularOnly ? (
             <div>
-              <PopularProducts />
+              <PopularProducts sortOption={sortOption} />
             </div>
           ) : (
             <>
               {hasPopularProducts &&
                 searchQuery.trim() === "" &&
-                activeCategory === "all" && <PopularProducts />}
+                activeCategory === "all" && 
+                <PopularProducts sortOption={sortOption} />}
 
               {sortedProducts.length > 0 || loadingMore ? (
                 <>
@@ -1117,7 +1118,7 @@ import React, {
         <h4 className="product-name">{product.ProductName}</h4>
 
         <span className="product-unit">
-          ({product.Quantity} {product.Unit})
+          ({product.SubProduct} {product.Unit})
         </span>
 
         <div className="price-row">

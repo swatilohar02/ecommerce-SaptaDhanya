@@ -416,7 +416,7 @@ const ProfilePage = () => {
         </div>
         <div className="filter-group-inline">
           <select className="styled-filter-dropdown" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-            <option value="All">All Status</option>
+            <option value="All">All Statuses</option>
             <option value="Order Confirmed">Order Confirmed</option>
             <option value="In Process">In Process</option>
             <option value="Pick For Delivery">Pick For Delivery</option>

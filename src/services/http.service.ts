@@ -1,10 +1,10 @@
 import axios, { AxiosRequestConfig, AxiosResponse } from "axios";
 
 const API_BASE_URL =
-  "http://56.152.66.148.host.secureserver.net:7000/api";
+  "https://saptdhanya.sculptortechpvtltd.com/api";
 
 export const API_BASE_URL_Image =
-  "http://56.152.66.148.host.secureserver.net:7000/api/getimage/";
+  "https://saptdhanya.sculptortechpvtltd.com/api/getimage/";
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -12,7 +12,15 @@ const api = axios.create({
     "Content-Type": "application/json",
   },
 });
+export const httpGetImageUrl = (path: string) => {
+  if (!path) return "";
 
+  if (path.startsWith("http")) return path;
+
+  const cleanPath = path.startsWith("/") ? path.slice(1) : path;
+
+  return API_BASE_URL_Image + cleanPath;
+};
 
 export const getDeviceId = () => {
   console.log("http service -- ",localStorage.getItem("deviceId"))
