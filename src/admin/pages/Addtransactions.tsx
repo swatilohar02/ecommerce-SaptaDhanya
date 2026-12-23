@@ -14,6 +14,10 @@ const AddTransaction = () => {
   const [paymentModes, setPaymentModes] = useState<any[]>([]);
   const [customerSearch, setCustomerSearch] = useState("");
   const storeId = localStorage.getItem("storeId");
+  const [stores, setStores] = useState<any[]>([]);
+  const [selectedStore, setSelectedStore] = useState<string>(
+  () => localStorage.getItem("selectedStoreId") || ""
+);
   const storedUser = localStorage.getItem("user");
   const parsedUser = storedUser ? JSON.parse(storedUser) : null;
   const deviceId = localStorage.getItem("deviceId")
@@ -47,6 +51,17 @@ const AddTransaction = () => {
         console.error("Payment mode error:", err);
       });
   }, []);
+
+  // FETCH STORES
+useEffect(() => {
+  httpGet("/stores")
+    .then(res => {
+      setStores(res?.data?.data || []);
+    })
+    .catch(err => {
+      console.error("Store fetch error:", err);
+    });
+}, []);
 
   useEffect(() => {
     if (productFromAdd) {
@@ -116,7 +131,7 @@ const AddTransaction = () => {
   };
   //edit
   const handleEditProduct = (product: any) => {
-    navigate(`/transaction/${storeId}/add-product`, {
+    navigate(`/transaction/${selectedStore}/add-product`, {
       state: {
         editProduct: product,
         allProducts: products
@@ -133,6 +148,9 @@ const AddTransaction = () => {
       setIsSubmitting(true);
 
       let newErrors: any = {};
+      if (!selectedStore) {
+        newErrors.store = "Please select a store";
+      }
 
       if (products.length === 0) {
         newErrors.products = "Please add at least one product";
@@ -159,7 +177,7 @@ const AddTransaction = () => {
       /* ================= STEP 1: CREATE TRANSACTION ================= */
 
       const transactionDetails = products.map((product) => ({
-        StoreID: storeId,
+        StoreID: Number(selectedStore),
         StoreProductID: product.StoreProductID,
         Quantity: product.Quantity,
         Rate: product.Rate,
@@ -175,7 +193,7 @@ const AddTransaction = () => {
       const transactionPayload = {
         TransactionID: 0,
         UserID: selectedUserId,
-        StoreID: storeId,
+        StoreID: Number(selectedStore),
         UserAddressID: selectedUserAddressId,
         TotalDiscounts: summary.discount,
         Total: summary.total,
@@ -234,6 +252,9 @@ const AddTransaction = () => {
         }
       }
 
+      setSelectedStore("");
+      localStorage.removeItem("selectedStoreId");
+
       /* ================= STEP 4: PAYMENT RECEIPT ================= */
 
       const selectedPayment = paymentModes.find(
@@ -268,6 +289,8 @@ const AddTransaction = () => {
       setSelectedUserId(null);
       setSelectedUserAddressId(null);
       setSelectedPaymentMode(null);
+      setSelectedStore("");
+      localStorage.removeItem("selectedStoreId");
 
     } catch (error) {
       console.error("ERROR:", error);
@@ -365,6 +388,34 @@ const AddTransaction = () => {
                   </div>
                 </div>
 
+                {/* STORE SELECTION */}
+               <div className="bg-white rounded-xl shadow p-4 mt-4 dark:bg-gray-700">
+                 <label className="block text-sm font-medium mb-2">
+                     Select Store
+                 </label>
+
+                <select
+                   value={selectedStore}
+                   onChange={(e) => {
+                   const value = e.target.value;
+                    setSelectedStore(value);
+                    localStorage.setItem("selectedStoreId", value);
+                    setErrors((prev: any) => ({ ...prev, store: "" }));
+                  }}
+                   className="w-full border rounded px-3 py-2 dark:bg-gray-700 dark:border-gray-600"
+                  >
+                <option value="">Select Store</option>
+                   {stores.map((store: any) => (
+                <option key={store.StoreID} value={store.StoreID}>
+                   {store.StoreName}
+                </option>
+            ))}
+               </select>
+               {errors.store && (
+                 <p className="text-red-500 text-sm mt-1">{errors.store}</p>
+                )}
+             </div>
+
                 {/* PRODUCTS */}
                 <div className="bg-white rounded-xl shadow p-4  dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
                   <div className="flex justify-between items-center mb-4">
@@ -374,11 +425,20 @@ const AddTransaction = () => {
                     </h2>
 
                     <button
-                      onClick={() =>
-                        navigate(`/transaction/${storeId}/add-product`, {
-                          state: { allProducts: products }
-                        })
-                      }
+                      onClick={() => {
+                       if (!selectedStore) {
+                        setErrors((prev: any) => ({
+                          ...prev,
+                       store: "Please select a store",
+                       }));
+                    return;
+                  }
+
+                setErrors((prev: any) => ({ ...prev, store: "" }));
+                navigate(`/transaction/${selectedStore}/add-product`, {
+                  state: { allProducts: products },
+                });
+                }}
                       className="bg-green-600 text-white bg-green-700 hover:bg-green-800 text-white 
                          w-10 h-10 text-2xl font-bold rounded 
                          shadow-lg flex items-center justify-center z-50"
@@ -532,6 +592,8 @@ const AddTransaction = () => {
                       setTransactionDate(
                         new Date().toISOString().slice(0, 19).replace("T", " ")
                       );
+                      setSelectedStore("");
+                      localStorage.removeItem("selectedStoreId");
                       setErrors({});
                     }}
                     className="flex-1 border border-orange-400 hover:border-orange-500 hover:bg-gray-200 text-orange-500 py-2 rounded"

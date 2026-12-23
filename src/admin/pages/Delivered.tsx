@@ -262,7 +262,7 @@ const Delivered = () => {
       : null;
 
     const matchSearch =
-      o.fullname.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (o.fullname || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
       String(o.TransactionID).includes(searchTerm);
 
     const matchFrom = from ? orderDate >= from : true;
