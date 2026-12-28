@@ -84,8 +84,8 @@ const Checkout = () => {
       // Get the actual pincode value (e.g., "411028" or "431001")
       const addressPincode = pincodeEntry ? String(pincodeEntry.Pincode) : null;
       
-      // Compare the actual pincode values, not the IDs
-      const isAvailable = addressPincode === String(selectedPincodeValue);
+      // Location condition is now OPTIONAL (not compulsory)
+      const isAvailable = true;
       
       return {
         ...addr,
@@ -95,6 +95,53 @@ const Checkout = () => {
     });
     
     return processed;
+  };
+
+  // Helper to refresh addresses and update state (fixes Proceed button after Add/Edit/Delete)
+  const refreshAddresses = async () => {
+    const addressList = await fetchAddresses();
+    const pincodeData = pincodes.length > 0 ? pincodes : await fetchPincodes();
+    const storedPincode = selectedPincode || localStorage.getItem("pincode");
+
+    if (pincodeData.length > 0 && addressList.length > 0) {
+      const processedAddresses = processAddressesWithPincodes(addressList, pincodeData, storedPincode);
+
+      // Sort: default addresses first
+      const sorted = [...processedAddresses].sort((a, b) => {
+        if (b.DefaultAddress !== a.DefaultAddress) {
+          return (b.DefaultAddress || 0) - (a.DefaultAddress || 0);
+        }
+        return 0;
+      });
+
+      setAddresses(sorted);
+
+      // Select appropriate address
+      const defaultAddress = sorted.find(addr => addr.DefaultAddress === 1);
+      if (defaultAddress && defaultAddress.isAvailable) {
+        setSelectedAddressId(defaultAddress.UserAddressID);
+      } else {
+        const firstAvailable = sorted.find(addr => addr.isAvailable);
+        if (firstAvailable) {
+          setSelectedAddressId(firstAvailable.UserAddressID);
+        } else {
+          setSelectedAddressId(null);
+        }
+      }
+    } else {
+      const fallbackList = addressList.map(addr => ({ ...addr, isAvailable: true }));
+      setAddresses(fallbackList);
+
+      // Select default/first address
+      const defaultAddress = fallbackList.find(addr => addr.DefaultAddress === 1);
+      if (defaultAddress) {
+        setSelectedAddressId(defaultAddress.UserAddressID);
+      } else if (fallbackList.length > 0) {
+        setSelectedAddressId(fallbackList[0].UserAddressID);
+      } else {
+        setSelectedAddressId(null);
+      }
+    }
   };
 
   // Load all data in sequence
@@ -110,7 +157,8 @@ const Checkout = () => {
       
       // Step 3: Process addresses with pincodes
       if (pincodeData.length > 0 && addressList.length > 0) {
-        const processedAddresses = processAddressesWithPincodes(addressList, pincodeData, selectedPincode);
+        const storedPincode = localStorage.getItem("pincode");
+        const processedAddresses = processAddressesWithPincodes(addressList, pincodeData, storedPincode);
         
         // Sort: default addresses first
         const sorted = [...processedAddresses].sort((a, b) => {
@@ -135,7 +183,17 @@ const Checkout = () => {
           }
         }
       } else {
-        setAddresses(addressList);
+        setAddresses(addressList.map(addr => ({ ...addr, isAvailable: true })));
+
+        // Select default/first address when no pincode list is present
+        const defaultAddress = addressList.find(addr => addr.DefaultAddress === 1);
+        if (defaultAddress) {
+          setSelectedAddressId(defaultAddress.UserAddressID);
+        } else if (addressList.length > 0) {
+          setSelectedAddressId(addressList[0].UserAddressID);
+        } else {
+          setSelectedAddressId(null);
+        }
       }
       
       // Step 4: Fetch payment modes
@@ -154,8 +212,8 @@ const Checkout = () => {
       const reprocessedAddresses = addresses.map(addr => {
         const pincodeEntry = pincodes.find(p => String(p.PincodeID) === String(addr.PincodeID));
         const addressPincode = pincodeEntry ? String(pincodeEntry.Pincode) : null;
-        // Compare actual pincode values
-        const isAvailable = addressPincode === String(selectedPincode);
+        // Location condition is now OPTIONAL (not compulsory)
+        const isAvailable = true;
         
         return {
           ...addr,
@@ -197,22 +255,16 @@ const Checkout = () => {
     if (!window.confirm("Delete this address?")) return;
     await httpDelete(`/userAddress/${id}`);
     
-    // Refresh addresses
-    const addressList = await fetchAddresses();
-    if (pincodes.length > 0 && selectedPincode) {
-      const processedAddresses = processAddressesWithPincodes(addressList, pincodes, selectedPincode);
-      setAddresses(processedAddresses);
-    } else {
-      setAddresses(addressList);
-    }
+    // Refresh addresses and update state properly
+    await refreshAddresses();
   };
 
   const handleAddressRadioClick = (addressId, e) => {
     e.stopPropagation();
     const selectedAddr = addresses.find(a => a.UserAddressID === addressId);
     
-    // Only allow selection if address is available
-    if (selectedAddr && selectedAddr.isAvailable) {
+    // Location condition is optional - allow selecting any address
+    if (selectedAddr) {
       setSelectedAddressId(addressId);
       setShowWarning(false);
     }
@@ -224,19 +276,13 @@ const Checkout = () => {
     setShowWarning(false);
   };
 
-    const handleProceedClick = (e) => {
+  const handleProceedClick = (e) => {
     e.preventDefault();
     e.stopPropagation();
     
     const selectedAddr = addresses.find(a => a.UserAddressID === selectedAddressId);
     
-    // Check if selected address is available
-    if (selectedAddr && !selectedAddr.isAvailable) {
-      setWarningMessage("Please select an address that is available for delivery");
-      setShowWarning(true);
-      return;
-    }
-    
+    // Location availability condition is optional now, so do not block here
     const missingAddress = !selectedAddressId;
     const missingPayment = !selectedPayment;
     
@@ -390,7 +436,7 @@ const Checkout = () => {
         <AddressModal
           userId={user.userId}
           address={editAddress}
-          onSaved={fetchAddresses}
+          onSaved={refreshAddresses}
           onClose={() => setShowModal(false)}
         />
       )}

@@ -342,7 +342,8 @@ const AddressModal = ({ userId, address, onClose, onSaved }) => {
       case 'State':
         return !value?.trim() ? "State is required" : null;
       case 'Location':
-        return !form.Latitude || !form.Longitude ? "Please select location on map" : null;
+        // Location is optional now
+        return null;
       default:
         return null;
     }
@@ -357,7 +358,7 @@ const AddressModal = ({ userId, address, onClose, onSaved }) => {
       AreaStreetSectorVillage: true,
       TownCity: true,
       State: true,
-      Location: true
+      Location: false
     };
     setTouched(allTouched);
 
@@ -370,7 +371,7 @@ const AddressModal = ({ userId, address, onClose, onSaved }) => {
     if (!form.AreaStreetSectorVillage.trim()) errors.push("area/street");
     if (!form.TownCity.trim()) errors.push("city");
     if (!form.State.trim()) errors.push("state");
-    if (!form.Latitude || !form.Longitude) errors.push("location on map");
+    // Location is optional now - removed mandatory location check
 
     if (errors.length > 0) {
       toast.error(`Please fill all required fields: ${errors.join(', ')}`);
@@ -451,10 +452,6 @@ const AddressModal = ({ userId, address, onClose, onSaved }) => {
                     {currentAddress.length > 60 ? "..." : ""}
                   </span>
                 </div>
-              )}
-              
-              {!form.Latitude && !form.Longitude && touched.Location && (
-                <div className="field-error">Location is required</div>
               )}
             </div>
 
