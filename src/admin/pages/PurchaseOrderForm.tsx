@@ -1,210 +1,669 @@
-
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import Sidebar from "../../partials/Sidebar";
 import Header from "../../partials/Header";
-import { httpGet, httpPost } from "../../services/http.service";
+import { httpGet, httpPost, httpPut } from "../../services/http.service";
 
 const PurchaseOrderForm: React.FC = () => {
+  const processedProductRef = useRef<any>(null);
   const navigate = useNavigate();
   const location = useLocation();
+
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<any>({});
 
-  // --- Form States ---
-  const [orderDate, setOrderDate] = useState(new Date().toISOString().split('T')[0]);
+  // Form states
+  const [orderDate, setOrderDate] = useState(
+    new Date().toISOString().split("T")[0]
+  );
   const [invoiceNumber, setInvoiceNumber] = useState("");
   const [supplierId, setSupplierId] = useState<number | "">("");
   const [suppliers, setSuppliers] = useState<any[]>([]);
   const [description, setDescription] = useState("");
 
-  // Items & Totals
+  // Product states
   const [selectedItems, setSelectedItems] = useState<any[]>([]);
   const [subtotal, setSubtotal] = useState(0);
-  const [cgstPercent, setCgstPercent] = useState(0);
-  const [sgstPercent, setSgstPercent] = useState(0);
+  const [cgstPercent, setCgstPercent] = useState<number | "">(0);
+  const [sgstPercent, setSgstPercent] = useState<number | "">(0);
   const [totalAmount, setTotalAmount] = useState(0);
+
   const userId = JSON.parse(localStorage.getItem("user") || "{}")?.userId;
+  const storeId = localStorage.getItem("storeId");
+  const editPurchase = location.state?.editPurchase;
+  const isEditMode = Boolean(editPurchase);
 
-  useEffect(() => {
-    if (location.state?.product) {
-      const newProduct = location.state.product;
-      setSelectedItems((prev) => {
-        const updatedList = [...prev, newProduct];
-        // Calculate Subtotal using the "Amount" or "Subtotal" sent from AddProduct page
-        const newSubtotal = updatedList.reduce((acc, item) => acc + (item.Amount || item.Subtotal || 0), 0);
-        setSubtotal(newSubtotal);
-        return updatedList;
-      });
-      window.history.replaceState({}, document.title);
-    }
-  }, [location.state]);
+// Receive selected product
+useEffect(() => {
+  const newProduct = location.state?.product;
+  const existingItems = location.state?.existingItems;
 
-  // --- 2. DYNAMIC TAX CALCULATIONS ---
+  if (!newProduct || processedProductRef.current === newProduct) {
+    return;
+  }
+
+  processedProductRef.current = newProduct;
+
+  setSelectedItems((prev) => {
+    const baseItems = existingItems || prev;
+    const updatedList = [...baseItems, newProduct];
+
+    const newSubtotal = updatedList.reduce(
+      (acc, item) =>
+        acc + Number(item.Amount || item.Subtotal || 0),
+      0
+    );
+
+    setSubtotal(newSubtotal);
+    return updatedList;
+  });
+
+  window.history.replaceState({}, document.title);
+}, [location.state]);
+// Load existing purchase for editing
+useEffect(() => {
+  const editPurchase = location.state?.editPurchase;
+
+  if (!editPurchase) return;
+httpGet(`/purchase/${editPurchase.PurchaseID}`)
+.then(async (res) => {
+  const purchase = res?.data?.data;
+
+  if (!purchase) return;
+  const productsRes = await httpGet(`/products/${storeId}`);
+  const products = productsRes?.data?.data || [];
+
+  setOrderDate(
+    purchase.InvoiceDate
+      ? String(purchase.InvoiceDate).split("T")[0]
+      : ""
+  );
+
+  setInvoiceNumber(purchase.InvoiceNo || "");
+  setSupplierId(Number(purchase.SupplierID));
+
+  const items = (purchase.details || []).map((item: any) => ({
+    PurchaseDetailID: Number(item.PurchaseDetailID),
+    ProductID: Number(item.ProductID),
+    ProductName:
+  products.find(
+    (p: any) => Number(p.ProductID) === Number(item.ProductID)
+  )?.ProductName || "Product",
+    ProductCode: item.ProductCode || "",
+    Quantity: Number(item.Quantity || 0),
+    Unit: item.Unit || "",
+    Rate: Number(item.Rate || 0),
+    DiscountAmount: Number(item.Discount || 0),
+    Cgst: Number(item.Cgst || 0),
+    Sgst: Number(item.Sgst || 0),
+    Amount: Number(item.Amount || 0),
+  }));
+
+  setSelectedItems(items);
+
+  const newSubtotal = items.reduce(
+    (sum: number, item: any) => sum + item.Amount,
+    0
+  );
+
+  setSubtotal(newSubtotal);
+})
+  .catch((error) => {
+    console.error("Purchase Details Error:", error);
+  });
+  setOrderDate(
+    editPurchase.InvoiceDate
+      ? String(editPurchase.InvoiceDate).split("T")[0]
+      : ""
+  );
+
+  setInvoiceNumber(editPurchase.InvoiceNo || "");
+  setSupplierId(editPurchase.SupplierID ?? "");
+  setDescription(editPurchase.Description || "");
+
+}, [location.state?.editPurchase]);
+
+  // Tax calculations
   useEffect(() => {
-    const taxAmount = (subtotal * (cgstPercent + sgstPercent)) / 100;
+    const taxAmount =
+      (subtotal * (Number(cgstPercent || 0) + Number(sgstPercent || 0))) / 100;
+
     setTotalAmount(subtotal + taxAmount);
   }, [subtotal, cgstPercent, sgstPercent]);
 
-  // --- 3. FETCH SUPPLIERS ---
+  // Fetch suppliers
   useEffect(() => {
     const fetchSuppliers = async () => {
       try {
         const res = await httpGet("/suppliers");
-        if (res?.data?.data) setSuppliers(res.data.data);
-      } catch (err) { console.error("Supplier fetch failed", err); }
+        if (res?.data?.data) {
+          setSuppliers(res.data.data);
+        }
+      } catch (err) {
+        console.error("Supplier fetch failed", err);
+      }
     };
+
     fetchSuppliers();
   }, []);
 
+  // Validation
   const validate = () => {
-    let newErrors: any = {};
-    if (!orderDate) newErrors.orderDate = "Required";
-    if (!invoiceNumber.trim()) newErrors.invoiceNumber = "Required";
-    if (!supplierId) newErrors.supplierId = "Supplier is required";
-    if (selectedItems.length === 0) newErrors.items = "Add at least one product";
+    const newErrors: any = {};
+
+    if (!orderDate) newErrors.orderDate = "Order date is required";
+    if (!invoiceNumber.trim())
+      newErrors.invoiceNumber = "Invoice number is required";
+    if (!supplierId) newErrors.supplierId = "Please select a supplier";
+    if (selectedItems.length === 0)
+      newErrors.items = "Please add at least one product";
+
     setErrors(newErrors);
+
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSave = async () => {
-    if (!validate()) return;
-    setLoading(true);
-    try {
-      const payload = {
-        StoreID: null,
-        SupplierID: Number(supplierId),
-        OrderDate: orderDate + " 00:00:00",
-        InvoiceNo: invoiceNumber,
-        TotalAmount: totalAmount,
-        Cgst: cgstPercent,
-        Sgst: sgstPercent,
-        Description: description,
-        CreatedBy: userId,
-        UpdatedBy: userId,
-        IsDeleted: 0,
+  // Save Purchase Order
+const handleSave = async () => {
+  if (!validate()) return;
 
-      };
+  setLoading(true);
 
-      await httpPost("/purchaseOrder", payload);
-      navigate("/purchase-orders");
-    } catch (err) {
-      alert("Failed to save Purchase Order. Please check your connection.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  try {
+    const selectedSupplier = suppliers.find(
+      (supplier: any) =>
+        Number(supplier.SupplierID) === Number(supplierId)
+    );
 
+    const payload = {
+      InvoiceNo: invoiceNumber,
+      InvoiceDate: orderDate,
+      SupplierID: Number(supplierId),
+      SupplierName: selectedSupplier?.SupplierName || "",
+      TotalQuantity: selectedItems.reduce(
+        (sum, item) => sum + Number(item.Quantity || 0),
+        0
+      ),
+      TotalAmount: totalAmount,
+      Status: "Submitted",
+      Source: "ERP",
+      Description: description,
+      CreatedBy: userId,
+
+      details: selectedItems.map((item: any) => ({
+        PurchaseDetailID: Number(item.PurchaseDetailID),  
+        ProductID: Number(item.ProductID),
+        ProductCode: item.ProductCode || item.Code || "",
+        Quantity: Number(item.Quantity || 0),
+        Unit: item.Unit || "",
+        Rate: Number(item.Rate || 0),
+        Discount: Number(item.DiscountAmount || 0),
+        Cgst: Number(item.Cgst || 0),
+        Sgst: Number(item.Sgst || 0),
+        Amount: Number(item.Amount || 0),
+        CreatedBY: userId,
+      })),
+    };
+
+    console.log("Purchase Payload:", payload);
+
+    if (location.state?.editPurchase?.PurchaseID) {
+  await httpPut(
+    `/purchase/${location.state.editPurchase.PurchaseID}`,
+    payload
+  );
+} else {
+  await httpPost("/purchase", payload);
+}
+
+    alert(
+  location.state?.editPurchase
+    ? "Purchase updated successfully!"
+    : "Purchase saved successfully!"
+);
+    navigate("/PurchaseOrder");
+
+  } catch (err) {
+    console.error("Purchase save failed:", err);
+    alert("Failed to save Purchase. Please try again.");
+  } finally {
+    setLoading(false);
+  }
+};
+
+  // Remove product
   const removeItem = (index: number) => {
-    const itemToRemove = selectedItems[index];
-    setSubtotal(prev => prev - (itemToRemove.Amount || itemToRemove.Subtotal || 0));
-    setSelectedItems(prev => prev.filter((_, i) => i !== index));
+    const updatedItems = selectedItems.filter(
+      (_, i) => i !== index
+    );
+
+    setSelectedItems(updatedItems);
+
+    const newSubtotal = updatedItems.reduce(
+      (acc, item) =>
+        acc + Number(item.Amount || item.Subtotal || 0),
+      0
+    );
+
+    setSubtotal(newSubtotal);
   };
+
+  const selectedSupplier = suppliers.find(
+    (supplier) => Number(supplier.SupplierID) === Number(supplierId)
+  );
 
   return (
-    <div className="flex h-screen overflow-hidden">
-      <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
-      <div className="flex flex-col flex-1 overflow-y-auto bg-gray-50">
-        <Header sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
-        <div className="sticky top-0 z-30">
-          <div className="flex justify-left bg-gradient-to-r from-green-600 to-green-800 px-4 md:px-6 py-4 shadow-lg">
-            <button onClick={() => navigate(-1)} className="mr-4 text-white hover:bg-white/20 rounded-full w-8 h-8 flex items-center justify-center transition">←</button>
-            <h1 className="text-lg md:text-2xl text-white font-bold tracking-wide">
-              Create Purchase Order
-            </h1>
-          </div>
-        </div>
-        <main className="grow pb-12">
-          <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
+    <div className="flex h-screen overflow-hidden bg-slate-50">
+      <Sidebar
+        sidebarOpen={sidebarOpen}
+        setSidebarOpen={setSidebarOpen}
+      />
 
-            {/* SECTION 1: GENERAL INFO */}
-            <section className="bg-white rounded-xl shadow-sm border p-6 space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="flex flex-col flex-1 overflow-y-auto">
+        <Header
+          sidebarOpen={sidebarOpen}
+          setSidebarOpen={setSidebarOpen}
+        />
+
+        <main className="grow pb-12">
+{/* Page Header */}
+<div className="bg-gradient-to-r from-green-500 to-green-700 shadow-md">
+  <div className="max-w-7xl mx-auto px-5 md:px-8 py-3">
+    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+
+      <div className="flex items-center gap-4">
+        <button
+          onClick={() => navigate(-1)}
+          className="w-9 h-9 rounded-xl border border-white/30 bg-white/10 text-white hover:bg-white/20 transition"
+        >
+          ←
+        </button>
+
+        <div>
+          <p className="text-xs text-green-100 mb-1">
+            Transactions / Purchase
+          </p>
+
+          <h1 className="text-lg font-bold text-white">
+            {location.state?.editPurchase
+  ? "Edit Purchase Order"
+  : "Create Purchase Order"}
+          </h1>
+
+          <p className="text-xs text-green-100 mt-1">
+            Add supplier details and purchase items.
+          </p>
+        </div>
+      </div>
+
+      <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-white text-green-700 text-sm font-semibold border border-white shadow-sm">
+        ● New Purchase
+      </span>
+
+    </div>
+  </div>
+</div>
+
+<div className="max-w-7xl mx-auto px-5 md:px-8 py-8 space-y-6">
+
+            {/* Supplier & Invoice Details */}
+            <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="px-6 py-5 border-b border-slate-100">
+                <h2 className="text-lg font-bold text-slate-800">
+                  Purchase Information
+                </h2>
+                <p className="text-sm text-slate-500 mt-1">
+                  Enter invoice and supplier information.
+                </p>
+              </div>
+
+              <div className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
-                  <label className="text-xs font-bold text-gray-400 uppercase">Order Date</label>
-                  <input type="date" value={orderDate} onChange={e => setOrderDate(e.target.value)} className="w-full h-11 border-b-2 focus:border-green-600 outline-none transition-all" />
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                    Order Date <span className="text-red-500">*</span>
+                  </label>
+
+                  <input
+                    type="date"
+                    value={orderDate}
+                    onChange={(e) => setOrderDate(e.target.value)}
+                    className="w-full h-12 px-4 rounded-xl border border-slate-200 bg-white text-slate-700 outline-none focus:ring-2 focus:ring-green-100 focus:border-green-600"
+                  />
+
+                  {errors.orderDate && (
+                    <p className="text-xs text-red-500 mt-1">
+                      {errors.orderDate}
+                    </p>
+                  )}
                 </div>
+
                 <div>
-                  <label className="text-xs font-bold text-gray-400 uppercase">Invoice No</label>
-                  <input type="text" value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)} className="w-full h-11 border-b-2 focus:border-green-600 outline-none transition-all" />
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                    Invoice Number <span className="text-red-500">*</span>
+                  </label>
+
+                  <input
+                    type="text"
+                    value={invoiceNumber}
+                    onChange={(e) => setInvoiceNumber(e.target.value)}
+                    placeholder="Enter invoice number"
+                    className="w-full h-12 px-4 rounded-xl border border-slate-200 bg-white text-slate-700 outline-none focus:ring-2 focus:ring-green-100 focus:border-green-600"
+                  />
+
+                  {errors.invoiceNumber && (
+                    <p className="text-xs text-red-500 mt-1">
+                      {errors.invoiceNumber}
+                    </p>
+                  )}
                 </div>
+
                 <div>
-                  <label className="text-xs font-bold text-gray-400 uppercase">Supplier</label>
-                  <select value={supplierId} onChange={e => setSupplierId(Number(e.target.value))} className="w-full h-11 border-b-2 focus:border-green-600 outline-none bg-white">
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                    Supplier <span className="text-red-500">*</span>
+                  </label>
+
+                  <select
+                    value={supplierId}
+                    onChange={(e) =>
+                      setSupplierId(
+                        e.target.value ? Number(e.target.value) : ""
+                      )
+                    }
+                    className="w-full h-12 px-4 rounded-xl border border-slate-200 bg-white text-slate-700 outline-none focus:ring-2 focus:ring-green-100 focus:border-green-600"
+                  >
                     <option value="">Select Supplier</option>
-                    {suppliers.map(s => <option key={s.SupplierID} value={s.SupplierID}>{s.SupplierName}</option>)}
+
+                    {suppliers.map((supplier) => (
+                    <option
+                      key={supplier.SupplierID}
+                      value={supplier.SupplierID}
+                     >
+                    {supplier.SupplierName} (ID: {supplier.SupplierID})
+                   </option>
+                  ))}
                   </select>
+
+                  {errors.supplierId && (
+                    <p className="text-xs text-red-500 mt-1">
+                      {errors.supplierId}
+                    </p>
+                  )}
                 </div>
               </div>
+
+              {selectedSupplier && (
+                <div className="mx-6 mb-6 p-4 rounded-xl bg-green-50 border border-green-100">
+                  <p className="text-xs font-semibold text-green-700 uppercase tracking-wide">
+                    Selected Supplier
+                  </p>
+                  <p className="text-base font-bold text-slate-800 mt-1">
+                    {selectedSupplier.SupplierName}
+                  </p>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Supplier ID: {selectedSupplier.SupplierID}
+                  </p>
+                </div>
+              )}
             </section>
 
-            {/* SECTION 2: PRODUCT ITEMS & TAXES */}
-            <section className="bg-white rounded-xl shadow-sm border p-6 space-y-6">
-              <div className="flex justify-between items-center pl-3">
-                <h2 className="text-lg font-bold text-gray-800"> Product Items</h2>
-                <button onClick={() => navigate("/AddProductForm/add")} className="bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-green-700 transition">
-                  + Add Product
+            {/* Product Items */}
+            <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="px-6 py-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-800">
+                    Product Items
+                  </h2>
+                  <p className="text-sm text-slate-500 mt-1">
+                    Manage products included in this purchase.
+                  </p>
+                </div>
+
+                <button
+                  onClick={() =>
+  navigate("/AddProductForm/add", {
+    state: { existingItems: selectedItems },
+  })
+}
+                  className="inline-flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition shadow-sm"
+                >
+                  <span className="text-lg">+</span>
+                  Add Product
                 </button>
               </div>
 
+              {selectedItems.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm text-left">
+                    <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
+                      <tr>
+                        <th className="px-6 py-4">Product</th>
+                        <th className="px-6 py-4">Code</th>
+                        <th className="px-6 py-4 text-center">Quantity</th>
+                        <th className="px-6 py-4">Unit</th>
+                        <th className="px-6 py-4 text-right">Rate</th>
+                        <th className="px-6 py-4 text-right">Discount</th>
+                        <th className="px-6 py-4 text-right">Amount</th>
+                        <th className="px-6 py-4 text-center">Action</th>
+                      </tr>
+                    </thead>
 
+                    <tbody className="divide-y divide-slate-100">
+                      {selectedItems.map((item, index) => (
+                        <tr
+                          key={`${item.ProductID}-${index}`}
+                          className="hover:bg-slate-50 transition"
+                        >
+                          <td className="px-6 py-4 font-semibold text-slate-800">
+                            {item.ProductName || "Product"}
+                          </td>
 
-              {/* Tax Calculations */}
-              <div className="bg-green-50 p-6 rounded-xl space-y-4">
-                <div className="flex justify-between font-bold text-gray-700 text-lg">
-                  <span>Subtotal</span>
-                  <span>₹{subtotal.toFixed(2)}</span>
+                          <td className="px-6 py-4 text-slate-500">
+                            {item.ProductCode || "-"}
+                          </td>
+
+                          <td className="px-6 py-4 text-center font-medium">
+                            {item.Quantity || 0}
+                          </td>
+
+                          <td className="px-6 py-4 text-slate-600">
+                            {item.Unit || "-"}
+                          </td>
+
+                          <td className="px-6 py-4 text-right">
+                            ₹{Number(item.Rate || 0).toFixed(2)}
+                          </td>
+
+                          <td className="px-6 py-4 text-right text-red-500">
+                            {Number(item.DiscountPercent || 0)}%
+                          </td>
+
+                          <td className="px-6 py-4 text-right font-bold text-slate-800">
+                            ₹
+                            {Number(
+                              item.Amount || item.Subtotal || 0
+                            ).toFixed(2)}
+                          </td>
+
+                          <td className="px-6 py-4 text-center">
+                            <button
+                              onClick={() => removeItem(index)}
+                              className="px-3 py-1.5 rounded-lg text-red-600 hover:bg-red-50 font-semibold transition"
+                            >
+                              Remove
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">CGST (%)</label>
-                    <input type="number" className="w-full h-11 px-4 rounded-lg border-2 border-white focus:border-green-500 outline-none shadow-sm transition-all"
-                      value={cgstPercent} onChange={e => setCgstPercent(Number(e.target.value))} />
+              ) : (
+                <div className="px-6 py-14 text-center">
+                  <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-slate-100 flex items-center justify-center text-2xl">
+                    📦
                   </div>
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">SGST (%)</label>
-                    <input type="number" className="w-full h-11 px-4 rounded-lg border-2 border-white focus:border-green-500 outline-none shadow-sm transition-all"
-                      value={sgstPercent} onChange={e => setSgstPercent(Number(e.target.value))} />
-                  </div>
+
+                  <h3 className="text-base font-bold text-slate-700">
+                    No products added yet
+                  </h3>
+
+                  <p className="text-sm text-slate-500 mt-2">
+                    Start by adding products to your purchase order.
+                  </p>
+
+                  <button
+                    onClick={() => navigate("/AddProductForm/add")}
+                    className="mt-5 px-5 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-semibold text-sm transition"
+                  >
+                    + Add Your First Product
+                  </button>
                 </div>
-                <div className="pt-4 border-t border-dashed border-green-200 flex justify-between items-center text-3xl font-black text-green-800">
-                  <span>Total</span>
-                  <span>₹{totalAmount.toFixed(2)}</span>
+              )}
+
+              {errors.items && (
+                <div className="px-6 pb-5">
+                  <p className="text-sm text-red-500 font-medium">
+                    {errors.items}
+                  </p>
+                </div>
+              )}
+            </section>
+
+            {/* Tax & Order Summary */}
+            <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+              {/* Tax Settings */}
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                <h2 className="text-lg font-bold text-slate-800">
+                  Tax Information
+                </h2>
+
+                <p className="text-sm text-slate-500 mt-1 mb-6">
+                  Enter applicable tax percentages.
+                </p>
+
+                <div className="grid grid-cols-2 gap-5">
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-2">
+                      CGST (%)
+                    </label>
+
+                    <input
+                      type="number"
+                      min="0"
+                      value={cgstPercent}
+                      onChange={(e) =>
+                        setCgstPercent(Number(e.target.value))
+                      }
+                      className="w-full h-12 px-4 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-green-100 focus:border-green-600"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-2">
+                      SGST (%)
+                    </label>
+
+                    <input
+                      type="number"
+                      min="0"
+                      value={sgstPercent}
+                      onChange={(e) =>
+                        setSgstPercent(Number(e.target.value))
+                      }
+                      className="w-full h-12 px-4 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-green-100 focus:border-green-600"
+                    />
+                  </div>
                 </div>
               </div>
-              {errors.items && <p className="text-xs text-red-500 font-bold">⚠️ {errors.items}</p>}
+
+              {/* Order Summary */}
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                <h2 className="text-lg font-bold text-slate-800 mb-6">
+                  Order Summary
+                </h2>
+
+                <div className="space-y-4">
+                  <div className="flex justify-between text-sm text-slate-600">
+                    <span>Subtotal</span>
+                    <span className="font-semibold text-slate-800">
+                      ₹{subtotal.toFixed(2)}
+                    </span>
+                  </div>
+
+                  <div className="flex justify-between text-sm text-slate-600">
+                    <span>CGST ({cgstPercent}%)</span>
+                    <span className="font-semibold text-slate-800">
+                      ₹{((subtotal * Number(cgstPercent || 0)) / 100).toFixed(2)}
+                    </span>
+                  </div>
+
+                  <div className="flex justify-between text-sm text-slate-600">
+                    <span>SGST ({sgstPercent}%)</span>
+                    <span className="font-semibold text-slate-800">
+                      ₹{((subtotal * Number(sgstPercent || 0)) / 100).toFixed(2)}
+                    </span>
+                  </div>
+
+                  <div className="border-t border-dashed border-slate-200 pt-5 mt-5">
+                    <div className="flex justify-between items-center">
+                      <span className="font-bold text-slate-800">
+                        Grand Total
+                      </span>
+
+                      <span className="text-2xl font-bold text-green-700">
+                        ₹{totalAmount.toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </section>
 
-            {/* SECTION 3: DESCRIPTION */}
-            <section className="bg-white rounded-xl shadow-sm border p-6 space-y-4">
-              <h2 className="text-lg font-bold pl-3">Description</h2>
-              <textarea
-                value={description}
-                onChange={e => setDescription(e.target.value)}
-                placeholder="Write any additional notes or description here..."
-                className="w-full h-32 p-4 rounded-xl border-2 border-gray-100 focus:border-green-500 outline-none resize-none text-sm transition-all shadow-inner"
-              />
-            </section>
+{/* Description */}
+<section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+  <h2 className="text-lg font-bold text-slate-800">
+    Description
+  </h2>
 
-            {/* Bottom Actions */}
-            <div className="flex justify-end gap-4 pt-4 pb-10">
+  <p className="text-sm text-slate-500 mt-1 mb-5">
+    Add a description about this purchase.
+  </p>
+
+  <textarea
+    value={description}
+    onChange={(e) => setDescription(e.target.value)}
+    placeholder="Enter purchase description..."
+    rows={4}
+    className="w-full p-4 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-green-100 focus:border-green-600 resize-none text-sm"
+  />
+</section>
+
+            {/* Footer Actions */}
+            <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => navigate(-1)}
-                className="px-8 py-3 text-gray-400 font-bold hover:text-gray-600 transition-colors"
+                className="px-7 py-3 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-100 transition"
               >
                 Cancel
               </button>
+
               <button
                 type="button"
                 onClick={handleSave}
                 disabled={loading}
-                className={`px-10 py-3 rounded-xl font-bold shadow-lg transition-all active:scale-95 ${loading ? 'bg-gray-400 cursor-not-allowed' : 'bg-green-600 text-white hover:bg-green-700'}`}
+                className="px-8 py-3 rounded-xl bg-green-600 hover:bg-green-700 text-white font-semibold shadow-sm transition disabled:bg-slate-400 disabled:cursor-not-allowed"
               >
-                {loading ? "Posting..." : "Confirm & Create Order"}
+                {loading
+  ? (location.state?.editPurchase ? "Updating..." : "Saving...")
+  : location.state?.editPurchase
+    ? "Update Purchase Order →"
+    : "Save Purchase Order →"}
               </button>
             </div>
+
           </div>
         </main>
       </div>
