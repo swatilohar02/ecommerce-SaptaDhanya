@@ -79,27 +79,48 @@ const AddProduct = () => {
     setTotalAmount(final);
   }, [qty, rate, discountPercent, cgstPercent, sgstPercent, selectedProduct]);
 
-  /* ---------------- FILTER LOGIC ---------------- */
-  useEffect(() => {
-    let filtered = [...allProducts];
-    if (selectedCategory) {
-      filtered = filtered.filter((p) => Number(p.CategoryID) === Number(selectedCategory));
-    }
-    if (selectedBrand) {
-      filtered = filtered.filter((p) => Number(p.BrandID) === Number(selectedBrand));
-    }
-    if (searchTerm.trim() !== "") {
-      const query = searchTerm.toLowerCase();
-      filtered = filtered.filter((p) => (p.ProductName || "").toLowerCase().includes(query));
-    }
-    setProducts(filtered);
-  }, [selectedCategory, selectedBrand, searchTerm, allProducts]);
+ /* ---------------- FILTER LOGIC ---------------- */
+useEffect(() => {
+  let filtered = [...allProducts];
 
-  const clearFilters = () => {
-    setSelectedCategory(null);
-    setSelectedBrand(null);
-    setSearchTerm("");
-  };
+  if (selectedCategory !== null) {
+    filtered = filtered.filter(
+      (p) => Number(p.CategoryID) === Number(selectedCategory)
+    );
+  }
+
+  if (selectedBrand !== null) {
+    filtered = filtered.filter(
+      (p) => Number(p.BrandID) === Number(selectedBrand)
+    );
+  }
+
+  const query = searchTerm.trim().toLowerCase();
+
+  if (query) {
+    filtered = filtered.filter((p) => {
+      const productName = String(p.ProductName || "").toLowerCase();
+      const productCode = String(p.ProductCode || p.Code || "").toLowerCase();
+      const categoryName = String(p.CategoryName || "").toLowerCase();
+      const brandName = String(p.BrandName || "").toLowerCase();
+
+      return (
+        productName.includes(query) ||
+        productCode.includes(query) ||
+        categoryName.includes(query) ||
+        brandName.includes(query)
+      );
+    });
+  }
+
+  setProducts(filtered);
+}, [selectedCategory, selectedBrand, searchTerm, allProducts]);
+
+const clearFilters = () => {
+  setSelectedCategory(null);
+  setSelectedBrand(null);
+  setSearchTerm("");
+};
 
   /* ---------------- GRIND LOGIC ---------------- */
   useEffect(() => {
@@ -160,12 +181,13 @@ const AddProduct = () => {
       GrindDescription: showGrindFields ? grindDescription : "",
     };
 
-    navigate(`/PurchaseOrderForm/add`, {
-      state: {
-        product: productPayload,
-        activeStep: 1
-      },
-    });
+navigate("/PurchaseOrderForm/add", {
+  state: {
+    product: productPayload,
+    activeStep: 1,
+    existingItems: location.state?.existingItems || [],
+  },
+});
   };
 
   return (
@@ -225,25 +247,67 @@ const AddProduct = () => {
                   </div>
                 </div>
 
-                {/* SELECTION */}
-                <div className="bg-white dark:bg-gray-800 rounded-xl shadow p-6">
-                  <h2 className="font-bold mb-4 dark:text-white">Product Selection</h2>
-                  <select className="w-full border rounded-lg px-4 py-2 mb-6 dark:bg-gray-700 dark:text-white outline-none focus:ring-2 focus:ring-green-500"
-                    value={selectedProduct?.ProductID || ""} onChange={(e) => handleProductSelect(Number(e.target.value))}>
-                    <option value="">Choose a product...</option>
-                    {products.map((p) => <option key={p.ProductID} value={p.ProductID}>{p.ProductName} — ₹{p.Rate} ({p.Unit})</option>)}
-                  </select>
+{/* SELECTION */}
+<div className="bg-white dark:bg-gray-800 rounded-xl shadow p-5">
+  <h2 className="font-bold mb-4 dark:text-white">
+    Product Selection
+  </h2>
 
-                  <div className="flex items-center justify-center gap-8 bg-gray-50 dark:bg-gray-700/50 py-4 rounded-xl">
-                    <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="w-12 h-12 bg-white dark:bg-gray-800 shadow rounded-full text-2xl hover:text-red-600">−</button>
-                    <div className="text-center">
-                      <span className="text-3xl font-black dark:text-white">{qty}</span>
-                      <p className="text-xs text-gray-500 font-bold">QTY</p>
-                    </div>
-                    <button onClick={() => setQty((q) => q + 1)} className="w-12 h-12 bg-white dark:bg-gray-800 shadow rounded-full text-2xl hover:text-green-600">+</button>
-                  </div>
-                </div>
-              </div>
+  <div className="grid grid-cols-1 md:grid-cols-[1fr_150px] gap-4 items-end">
+
+    {/* Product Dropdown */}
+    <div>
+      <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">
+        Select Product
+      </label>
+
+      <select
+        className="w-full h-12 border border-gray-300 rounded-lg px-4 bg-white dark:bg-gray-700 dark:text-white outline-none focus:ring-2 focus:ring-green-500"
+        value={selectedProduct?.ProductID || ""}
+        onChange={(e) => handleProductSelect(Number(e.target.value))}
+      >
+        <option value="">Choose a product...</option>
+
+        {products.map((p) => (
+          <option key={p.ProductID} value={p.ProductID}>
+            {p.ProductName} — ₹{p.Rate} ({p.Unit})
+          </option>
+        ))}
+      </select>
+    </div>
+
+    {/* Quantity */}
+    <div>
+      <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">
+        Quantity
+      </label>
+
+      <div className="flex items-center justify-center gap-6 border border-slate-200 rounded-lg h-12 px-3 bg-slate-50 shadow-sm">
+
+        <button
+          onClick={() => setQty((q) => Math.max(1, q - 1))}
+          className="w-8 h-8 rounded-md bg-white dark:bg-gray-800 shadow text-lg hover:text-red-600"
+        >
+          −
+        </button>
+
+        <span className="font-semibold text-base text-slate-700">
+          {qty}
+        </span>
+
+        <button
+          onClick={() => setQty((q) => q + 1)}
+          className="w-8 h-8 rounded-md bg-white dark:bg-gray-800 shadow text-lg hover:text-green-600"
+        >
+          +
+        </button>
+
+      </div>
+    </div>
+
+  </div>
+  </div>
+</div>
 
               {/* SUMMARY */}
               <div className="lg:col-span-1 space-y-6">
