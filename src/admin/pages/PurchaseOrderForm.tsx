@@ -12,6 +12,10 @@ const PurchaseOrderForm: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<any>({});
+  const [toast, setToast] = useState<{
+  type: "success" | "error";
+  message: string;
+} | null>(null);
 
   // Form states
   const [orderDate, setOrderDate] = useState(
@@ -217,16 +221,23 @@ const handleSave = async () => {
   await httpPost("/purchase", payload);
 }
 
-    alert(
-  location.state?.editPurchase
-    ? "Purchase updated successfully!"
-    : "Purchase saved successfully!"
-);
-    navigate("/PurchaseOrder");
+setToast({
+  type: "success",
+  message: location.state?.editPurchase
+    ? "Purchase Order Updated Successfully!"
+    : "Purchase Order Created Successfully!",
+});
+
+setTimeout(() => {
+  navigate("/PurchaseOrder");
+}, 2000);
 
   } catch (err) {
     console.error("Purchase save failed:", err);
-    alert("Failed to save Purchase. Please try again.");
+    setToast({
+  type: "error",
+  message: "Failed to save Purchase. Please try again.",
+});
   } finally {
     setLoading(false);
   }
@@ -255,6 +266,34 @@ const handleSave = async () => {
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50">
+      {toast && (
+  <div
+    className={`fixed top-5 right-5 z-[9999] flex items-center gap-3 rounded-xl px-5 py-4 shadow-xl border
+      ${
+        toast.type === "success"
+          ? "bg-white border-green-200 text-green-800"
+          : "bg-white border-red-200 text-red-800"
+      }`}
+  >
+    <div
+      className={`flex h-9 w-9 items-center justify-center rounded-full text-white text-lg font-bold
+        ${
+          toast.type === "success"
+            ? "bg-green-500"
+            : "bg-red-500"
+        }`}
+    >
+      {toast.type === "success" ? "✓" : "!"}
+    </div>
+
+    <div>
+      <p className="font-semibold">
+        {toast.type === "success" ? "Success" : "Error"}
+      </p>
+      <p className="text-sm text-gray-600">{toast.message}</p>
+    </div>
+  </div>
+)}
       <Sidebar
         sidebarOpen={sidebarOpen}
         setSidebarOpen={setSidebarOpen}
